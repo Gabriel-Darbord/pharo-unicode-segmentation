@@ -20,6 +20,17 @@ UnicodeBreakAutomatonTest >> testLinesHaveOnlyResolvedClasses [
 ]
 
 { #category : 'tests' }
+UnicodeBreakAutomatonTest >> testLoadResetsAutomata [
+	"Do what Metacello does after it loads the package: an update must not keep the tables of the old version."
+
+	| automaton package |
+	automaton := UnicodeGraphemeContext automaton.
+	package := BaselineOfUnicodeSegmentation version packages detect: [ :each | each name = 'UnicodeSegmentation' ].
+	BaselineOfUnicodeSegmentation new perform: package postLoadDoIt value.
+	self deny: UnicodeGraphemeContext automaton identicalTo: automaton
+]
+
+{ #category : 'tests' }
 UnicodeBreakAutomatonTest >> testResetAutomata [
 
 	| automaton |

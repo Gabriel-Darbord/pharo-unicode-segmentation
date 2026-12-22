@@ -21,8 +21,16 @@ that follow; then the verdict is a `UnicodeBreakLookahead`.
 The rules do not run for each character of a string. `UnicodeBreakAutomaton`
 tries them once on every kind of character in every situation, and keeps the
 verdicts in a table. The table is made at the first use and kept, in a
-saved image too. After a change to a rule, send `UnicodeBreakContext
-resetAutomata`.
+saved image too.
+
+When Metacello loads the package, it removes the tables, so an update uses the
+new rules and the new data. Nothing else removes them. After you change a rule
+in the image, or load the package without Metacello (a pull or a checkout in
+Iceberg), run:
+
+```smalltalk
+UnicodeBreakContext resetAutomata
+```
 
 ## What is left out
 
@@ -49,4 +57,5 @@ no hyphen is shown and no word is cut at its syllables.
 
 Indices are those of the Pharo string, by code point. Any string is accepted,
 also one with unassigned code points or surrogates: they have the properties
-that Unicode gives them.
+that Unicode gives them. Unicode ends at U+10FFFF, but Pharo has characters
+above it. They are treated as U+10FFFF, which is never assigned.

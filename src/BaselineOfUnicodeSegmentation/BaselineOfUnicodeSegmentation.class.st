@@ -27,7 +27,7 @@ BaselineOfUnicodeSegmentation >> baseline: spec [
 	<baseline>
 	spec for: #common do: [
 			spec
-				package: 'UnicodeSegmentation';
+				package: 'UnicodeSegmentation' with: [ spec postLoadDoIt: #resetAutomata ];
 				package: 'UnicodeSegmentation-Extensions' with: [ spec requires: #( 'UnicodeSegmentation' ) ];
 				package: 'UnicodeSegmentation-Generator' with: [ spec requires: #( 'UnicodeSegmentation' ) ];
 				package: 'UnicodeSegmentation-Tests'
@@ -38,4 +38,11 @@ BaselineOfUnicodeSegmentation >> baseline: spec [
 				group: 'Generator' with: #( 'UnicodeSegmentation-Generator' );
 				group: 'Tests' with: #( 'UnicodeSegmentation-Tests' );
 				group: 'default' with: #( 'Extensions' ) ]
+]
+
+{ #category : 'actions' }
+BaselineOfUnicodeSegmentation >> resetAutomata [
+	"An image that has used an older version keeps the tables made from its rules and its data. Metacello sends this after it loads the package UnicodeSegmentation."
+
+	self class environment at: #UnicodeBreakContext ifPresent: [ :contextClass | contextClass resetAutomata ]
 ]
