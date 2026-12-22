@@ -66,15 +66,37 @@ UnicodeLines >> isMandatoryBreak: anIndex [
 	^ (self isBreak: anIndex) and: [ self mustBreakAt: anIndex ]
 ]
 
+{ #category : 'wrapping' }
+UnicodeLines >> lastVisibleFrom: end downTo: start [
+	"Answer the index of the last character that is not a space nor a line end, or start - 1 when there is none."
+
+	end to: start by: -1 do: [ :index | ((self classAt: index) isAnyOf: #( SP BK CR LF NL )) ifFalse: [ ^ index ] ].
+	^ start - 1
+]
+
 { #category : 'breaks' }
 UnicodeLines >> mandatoryBreaks [
 
 	^ Array streamContents: [ :stream | self breaksDo: [ :index :isMandatory | isMandatory ifTrue: [ stream nextPut: index ] ] ]
 ]
 
-{ #category : 'breaks' }
+{ #category : 'private' }
 UnicodeLines >> mustBreakAt: aBreak [
 	"LB3 at the end of the text, LB4 and LB5 after a line end."
 
-	^ aBreak > string size or: [ (self automaton classAt: (string at: aBreak - 1) asInteger) isAnyOf: #( BK CR LF NL ) ]
+	^ aBreak > string size or: [ (self classAt: aBreak - 1) isAnyOf: #( BK CR LF NL ) ]
+]
+
+{ #category : 'wrapping' }
+UnicodeLines >> wrapIntervalsTo: aWidth measuredBy: aBlock [
+	"Answer the same lines as intervals of indices of my string. Together they hold every index, those of the spaces and line ends included."
+
+	^ (UnicodeLineWrapper on: self width: aWidth measuredBy: aBlock) intervals
+]
+
+{ #category : 'wrapping' }
+UnicodeLines >> wrapTo: aWidth measuredBy: aBlock [
+	"Answer the lines of a paragraph with this width, in an array of strings. aBlock takes a string and answers its width. The lines come without the spaces and the line end after them."
+
+	^ (UnicodeLineWrapper on: self width: aWidth measuredBy: aBlock) strings
 ]

@@ -62,12 +62,13 @@ UnicodeBreakAutomaton >> buildTransitionsFrom: aContext [
 	[ next < contexts size ] whileTrue: [
 			| context |
 			context := contexts at: (next := next + 1).
-			classes do: [ :class |
-					| number |
-					number := numbers at: (context after: class) ifAbsentPut: [
-							          contexts add: (context after: class).
-							          contexts size ].
-					entries add: (number bitShift: 4) + (self numberOfVerdict: (context verdictBefore: class)) ] ].
+			entries addAll: (classes collect: [ :class |
+						 | following number |
+						 following := context after: class.
+						 number := numbers at: following ifAbsentPut: [
+								           contexts add: following.
+								           contexts size ].
+						 (number bitShift: 4) + (self numberOfVerdict: (context verdictBefore: class)) ]) ].
 	contexts := contexts asArray.
 	lookaheads := lookaheads asArray.
 	lookaheads do: [ :each | each prepareFor: classes ].

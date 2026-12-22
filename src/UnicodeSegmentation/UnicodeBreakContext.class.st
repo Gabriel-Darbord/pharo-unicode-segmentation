@@ -19,6 +19,9 @@ A subclass defines on its class side `propertyNames`, the properties it reads, a
 Class {
 	#name : 'UnicodeBreakContext',
 	#superclass : 'Object',
+	#instVars : [
+		'previous'
+	],
 	#classInstVars : [
 		'automaton'
 	],

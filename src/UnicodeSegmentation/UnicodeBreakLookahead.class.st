@@ -64,7 +64,7 @@ UnicodeBreakLookahead >> breaksIn: aString after: anIndex with: anAutomaton [
 	| position step answers answer |
 	position := anIndex.
 	step := 1.
-	answers := decisions at: 1.
+	answers := decisions first.
 	[
 		position := position + 1.
 		answer := answers at: (position > aString size

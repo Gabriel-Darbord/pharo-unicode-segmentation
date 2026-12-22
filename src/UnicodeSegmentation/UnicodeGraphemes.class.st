@@ -29,3 +29,32 @@ UnicodeGraphemes class >> contextClass [
 
 	^ UnicodeGraphemeContext
 ]
+
+{ #category : 'truncating' }
+UnicodeGraphemes >> endOfFirst: aNumber [
+	"Answer the index of the last character of the first graphemes, aNumber of them or all when there are fewer."
+
+	| count |
+	aNumber < 1 ifTrue: [ ^ 0 ].
+	count := 0.
+	self startsAndEndsDo: [ :start :end | (count := count + 1) = aNumber ifTrue: [ ^ end ] ].
+	^ string size
+]
+
+{ #category : 'truncating' }
+UnicodeGraphemes >> truncateTo: aNumber [
+	"Answer my string when it has at most aNumber graphemes. Otherwise cut it, and end it with an ellipsis, U+2026, which is one of the aNumber."
+
+	^ self truncateTo: aNumber ellipsis: (String with: 16r2026 asCharacter)
+]
+
+{ #category : 'truncating' }
+UnicodeGraphemes >> truncateTo: aNumber ellipsis: aString [
+	"Answer my string when it has at most aNumber graphemes. Otherwise cut it, and end it with aString. The answer has at most aNumber graphemes, those of aString included: when aString has more, it is cut too. This reads no further than it needs."
+
+	| ellipsis |
+	(self endOfFirst: aNumber) = string size ifTrue: [ ^ string ].
+	ellipsis := self class on: aString.
+	ellipsis size >= aNumber ifTrue: [ ^ aString copyFrom: 1 to: (ellipsis endOfFirst: aNumber) ].
+	^ (string copyFrom: 1 to: (self endOfFirst: aNumber - ellipsis size)) , aString
+]

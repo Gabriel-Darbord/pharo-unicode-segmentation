@@ -21,7 +21,6 @@ Class {
 	#name : 'UnicodeSentenceContext',
 	#superclass : 'UnicodeBreakContext',
 	#instVars : [
-		'previous',
 		'terminator',
 		'stage',
 		'afterCased'

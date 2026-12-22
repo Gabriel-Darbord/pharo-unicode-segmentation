@@ -36,9 +36,7 @@ UnicodeWords class >> contextClass [
 { #category : 'private' }
 UnicodeWords >> hasWordFrom: start to: end [
 
-	| automaton |
-	automaton := self automaton.
-	start to: end do: [ :index | ((automaton classAt: (string at: index) asInteger) has: #WordLike) ifTrue: [ ^ true ] ].
+	start to: end do: [ :index | ((self classAt: index) has: #WordLike) ifTrue: [ ^ true ] ].
 	^ false
 ]
 

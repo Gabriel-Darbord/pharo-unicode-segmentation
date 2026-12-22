@@ -5,7 +5,7 @@ I hold the default rules of UAX #29 for words, WB1 to WB999.
 | letter dot |
 letter := UnicodeBreakClass named: #ALetter.
 dot := UnicodeBreakClass named: #MidNumLet.
-(UnicodeWordContext start after: letter) verdictBefore: dot. ""a UnicodeBreakLookahead(WB6)""
+(UnicodeWordContext start after: letter) verdictBefore: dot. ""an UnicodeBreakLookahead(WB6)""
 ((UnicodeWordContext start after: letter) after: dot) verdictBefore: letter. ""#join""
 ```
 
@@ -22,7 +22,6 @@ Class {
 	#name : 'UnicodeWordContext',
 	#superclass : 'UnicodeBreakContext',
 	#instVars : [
-		'previous',
 		'bridge',
 		'afterJoiner',
 		'oddRegionalIndicators'

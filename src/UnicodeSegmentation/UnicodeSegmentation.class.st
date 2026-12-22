@@ -82,6 +82,13 @@ UnicodeSegmentation >> boundariesDo: aBlock [
 	aBlock value: string size + 1
 ]
 
+{ #category : 'private' }
+UnicodeSegmentation >> classAt: anIndex [
+	"Answer the UnicodeBreakClass of the character at anIndex."
+
+	^ self automaton classAt: (string at: anIndex) asInteger
+]
+
 { #category : 'enumerating' }
 UnicodeSegmentation >> do: aBlock [
 	"Evaluate aBlock with each segment, from the first to the last. The string is read as the segments are asked for, so a block that returns stops the reading."

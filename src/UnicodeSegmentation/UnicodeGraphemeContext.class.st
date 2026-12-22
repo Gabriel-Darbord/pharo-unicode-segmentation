@@ -20,7 +20,6 @@ Class {
 	#name : 'UnicodeGraphemeContext',
 	#superclass : 'UnicodeBreakContext',
 	#instVars : [
-		'previous',
 		'linked',
 		'emoji',
 		'oddRegionalIndicators'

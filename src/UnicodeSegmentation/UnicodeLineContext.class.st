@@ -24,7 +24,6 @@ Class {
 	#name : 'UnicodeLineContext',
 	#superclass : 'UnicodeBreakContext',
 	#instVars : [
-		'previous',
 		'note',
 		'afterJoiner'
 	],

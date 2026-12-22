@@ -26,7 +26,7 @@ UnicodeBreakTestCase class >> allIn: aFileReference [
 
 	| lines |
 	lines := aFileReference readStreamDo: [ :stream | stream contents lines ].
-	^ (lines reject: [ :each | each trimBoth isEmpty or: [ each first = $# ] ]) collect: [ :each | self fromLine: each ]
+	^ lines reject: [ :each | each trimBoth isEmpty or: [ each first = $# ] ] thenCollect: [ :each | self fromLine: each ]
 ]
 
 { #category : 'instance creation' }
