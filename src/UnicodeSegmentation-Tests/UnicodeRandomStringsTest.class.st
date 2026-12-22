@@ -13,19 +13,6 @@ Class {
 }
 
 { #category : 'running' }
-UnicodeRandomStringsTest >> charactersOf: anAutomaton [
-	"Answer characters of each class, some hundreds at most for each: the first of each block of the table."
-
-	| characters |
-	characters := anAutomaton classes collect: [ :each | OrderedCollection new ].
-	0 to: 16r10FFFF by: 31 do: [ :codePoint | (characters at: (anAutomaton classNumberAt: codePoint)) add: codePoint asCharacter ].
-	0 to: 16r3FFF do: [ :codePoint | (characters at: (anAutomaton classNumberAt: codePoint)) add: codePoint asCharacter ].
-	UnicodeSegmentationData allProperties do: [ :property |
-		property lastCodePointsDo: [ :codePoint | (characters at: (anAutomaton classNumberAt: codePoint)) add: codePoint asCharacter ] ].
-	^ characters
-]
-
-{ #category : 'running' }
 UnicodeRandomStringsTest >> setUp [
 
 	super setUp.
@@ -36,10 +23,9 @@ UnicodeRandomStringsTest >> setUp [
 UnicodeRandomStringsTest >> stringsFor: aSegmentationClass count: count size: size do: aBlock [
 
 	| characters |
-	characters := self charactersOf: aSegmentationClass contextClass automaton.
+	characters := (UnicodeCharacterSamples forContext: aSegmentationClass contextClass) characters.
 	count timesRepeat: [
-			aBlock value:
-				((1 to: size) collect: [ :index | (characters at: (random nextInteger: characters size)) atRandom: random ] as: String) ]
+		aBlock value: ((1 to: size) collect: [ :index | (characters atRandom: random) atRandom: random ] as: String) ]
 ]
 
 { #category : 'tests' }
@@ -63,7 +49,7 @@ UnicodeRandomStringsTest >> testBackwardIsForward [
 UnicodeRandomStringsTest >> testCharactersOfEveryClass [
 
 	UnicodeSegmentation subclasses do: [ :kind |
-		(self charactersOf: kind contextClass automaton) do: [ :each | self denyEmpty: each ] ]
+		(UnicodeCharacterSamples forContext: kind contextClass) characters do: [ :each | self denyEmpty: each ] ]
 ]
 
 { #category : 'tests' }
