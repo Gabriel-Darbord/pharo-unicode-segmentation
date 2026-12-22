@@ -24,6 +24,30 @@ UnicodeSegmentationTest >> testBoundariesFromAnyIndex [
 ]
 
 { #category : 'tests' }
+UnicodeSegmentationTest >> testCharactersAboveUnicode [
+	"Pharo has characters above U+10FFFF. They are like U+10FFFF, which is never assigned."
+
+	{
+		16r110000.
+		16r3FFFFF.
+		Character maxVal } do: [ :codePoint |
+			| string last |
+			string := 'a. b' , (String with: codePoint asCharacter) , '. ' , (String with: codePoint asCharacter with: 16r301 asCharacter)
+			          , 'c'.
+			last := string copyReplaceAll: (String with: codePoint asCharacter) with: (String with: 16r10FFFF asCharacter).
+			self allKinds do: [ :kind |
+					| segments |
+					segments := kind on: string.
+					self assert: segments boundaries equals: (kind on: last) boundaries.
+					self assert: ('' join: segments) equals: string.
+					self
+						assert: ((1 to: string size) collect: [ :index | (kind on: string) intervalAt: index ])
+						equals: ((1 to: string size) collect: [ :index | (kind on: last) intervalAt: index ]) ].
+			self assert: (UnicodeWords on: string) words equals: #( 'a' 'b' 'c' ).
+			self assert: ((UnicodeLines on: string) wrapTo: 4 measuredBy: [ :text | text size ]) size equals: 3 ]
+]
+
+{ #category : 'tests' }
 UnicodeSegmentationTest >> testCollection [
 
 	| words |

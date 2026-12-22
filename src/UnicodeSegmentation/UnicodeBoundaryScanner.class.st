@@ -42,7 +42,7 @@ UnicodeBoundaryScanner >> boundariesUpTo: limit do: aBlock [
 
 { #category : 'scanning' }
 UnicodeBoundaryScanner >> nextBoundaryUpTo: limit [
-	"Read characters up to the one at limit, and stop at the first that has a boundary before it. Answer its index, or nil when there is none."
+	"Read characters up to the one at limit, and stop at the first that has a boundary before it. Answer its index, or nil when there is none. This finds the class of a character as UnicodeBreakAutomaton>>classNumberAt: does, without a message for each character."
 
 	| blockStarts blocks transitions lookaheads width index state |
 	blockStarts := automaton blockStarts.
@@ -56,6 +56,7 @@ UnicodeBoundaryScanner >> nextBoundaryUpTo: limit [
 			| codePoint entry verdict |
 			index := index + 1.
 			codePoint := (string at: index) asInteger.
+			codePoint > 16r10FFFF ifTrue: [ codePoint := 16r10FFFF ].
 			entry := transitions at:
 				         state - 1 * width + (blocks at: (blockStarts at: (codePoint bitShift: -7) + 1) + (codePoint bitAnd: 127) + 1).
 			state := entry bitShift: -4.

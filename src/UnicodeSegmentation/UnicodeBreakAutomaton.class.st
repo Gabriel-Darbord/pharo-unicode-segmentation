@@ -83,8 +83,11 @@ UnicodeBreakAutomaton >> classAt: codePoint [
 
 { #category : 'accessing' }
 UnicodeBreakAutomaton >> classNumberAt: codePoint [
+	"A Pharo character can be above U+10FFFF, the last code point of Unicode. It has the class of U+10FFFF, which no version of Unicode assigns."
 
-	^ blocks at: (blockStarts at: (codePoint bitShift: -7) + 1) + (codePoint bitAnd: 127) + 1
+	| known |
+	known := codePoint min: 16r10FFFF.
+	^ blocks at: (blockStarts at: (known bitShift: -7) + 1) + (known bitAnd: 127) + 1
 ]
 
 { #category : 'building' }
