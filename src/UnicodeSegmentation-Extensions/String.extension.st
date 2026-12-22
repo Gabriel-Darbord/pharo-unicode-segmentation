@@ -6,3 +6,17 @@ String >> unicodeGraphemes [
 
 	^ UnicodeGraphemes on: self
 ]
+
+{ #category : '*UnicodeSegmentation-Extensions' }
+String >> unicodeSentences [
+	"Answer my sentences."
+
+	^ UnicodeSentences on: self
+]
+
+{ #category : '*UnicodeSegmentation-Extensions' }
+String >> unicodeWords [
+	"Answer my words and what stands between them."
+
+	^ UnicodeWords on: self
+]

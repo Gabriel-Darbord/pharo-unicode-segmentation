@@ -59,3 +59,15 @@ UnicodeOfficialFilesTest >> testGraphemes [
 
 	self runFile: 'GraphemeBreakTest.txt' count: 853 with: UnicodeGraphemes
 ]
+
+{ #category : 'tests' }
+UnicodeOfficialFilesTest >> testSentences [
+
+	self runFile: 'SentenceBreakTest.txt' count: 512 with: UnicodeSentences
+]
+
+{ #category : 'tests' }
+UnicodeOfficialFilesTest >> testWords [
+
+	self runFile: 'WordBreakTest.txt' count: 1944 with: UnicodeWords
+]
