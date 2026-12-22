@@ -32,8 +32,10 @@ command makes it again, in an image that has the group `Generator`:
 (UnicodeSegmentationDataGenerator on: 'data/18.0.0' asFileReference) generate
 ```
 
-The result depends only on the files. A test makes the string again and compares
-it with the one in the image.
+The properties before the compression depend only on the files. A test reads the
+files again and compares these bytes with those in the image. The compressed
+string can change with the version of Pharo, whose gzip is not always the same.
+The string in the repository was written with Pharo 14.
 
 At its first use, a kind of segmentation unpacks the properties it reads, and
 makes its own table from them. The unpacked properties are not kept.

@@ -80,12 +80,14 @@ UnicodeSegmentationDataTest >> testExtendedPictographic [
 
 { #category : 'tests' }
 UnicodeSegmentationDataTest >> testGeneratorWritesTheTablesOfTheImage [
-	"A change of the files or of the generator asks for a new generation."
+	"A change of the files or of the generator asks for a new generation. The bytes are compared before gzip, which does not write the same in every version of Pharo."
 
 	| generator |
 	generator := UnicodeSegmentationDataGenerator on: UnicodeDataFiles directory.
 	self assert: generator unicodeVersion equals: UnicodeSegmentationData unicodeVersion.
-	self assert: generator packed equals: UnicodeSegmentationData packed
+	self
+		assert: generator bytes = UnicodeSegmentationData unpackedBytes
+		description: 'The tables of the image are not those of the files'
 ]
 
 { #category : 'tests' }

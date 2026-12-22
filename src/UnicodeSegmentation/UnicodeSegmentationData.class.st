@@ -23,7 +23,7 @@ UnicodeSegmentationData class >> allProperties [
 	"Unpack every property. This takes some milliseconds, and nothing is kept."
 
 	| stream |
-	stream := (GZipReadStream on: self packed base64Decoded) upToEnd asByteArray readStream.
+	stream := self unpackedBytes readStream.
 	^ Array streamContents: [ :properties |
 		  [ stream atEnd ] whileFalse: [ properties nextPut: (UnicodePropertyRuns readFrom: stream) ] ]
 ]
@@ -56,4 +56,11 @@ UnicodeSegmentationData class >> unicodeVersion [
 	"UnicodeSegmentationDataGenerator writes this method."
 
 	^ '18.0.0'
+]
+
+{ #category : 'accessing' }
+UnicodeSegmentationData class >> unpackedBytes [
+	"Answer the properties as `UnicodePropertyRuns>>writeOn:` wrote them."
+
+	^ (GZipReadStream on: self packed base64Decoded) upToEnd asByteArray
 ]

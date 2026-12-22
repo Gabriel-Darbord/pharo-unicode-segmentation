@@ -25,6 +25,13 @@ UnicodeSegmentationDataGenerator class >> on: aFileReference [
 	^ self new setDirectory: aFileReference
 ]
 
+{ #category : 'accessing' }
+UnicodeSegmentationDataGenerator >> bytes [
+	"Answer the properties before they are compressed. They depend only on the files."
+
+	^ ByteArray streamContents: [ :stream | self properties do: [ :each | each writeOn: stream ] ]
+]
+
 { #category : 'generating' }
 UnicodeSegmentationDataGenerator >> compile: selector value: aString [
 
@@ -61,12 +68,11 @@ UnicodeSegmentationDataGenerator >> linesOf: path [
 
 { #category : 'accessing' }
 UnicodeSegmentationDataGenerator >> packed [
+	"The gzip of another version of Pharo may write the same bytes in another way."
 
-	| bytes |
-	bytes := ByteArray streamContents: [ :stream | self properties do: [ :each | each writeOn: stream ] ].
 	^ (ByteArray streamContents: [ :stream |
 			   (GZipWriteStream on: stream)
-				   nextPutAll: bytes;
+				   nextPutAll: self bytes;
 				   close ]) base64Encoded
 ]
 
