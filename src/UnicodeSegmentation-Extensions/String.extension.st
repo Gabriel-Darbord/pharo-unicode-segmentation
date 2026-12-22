@@ -8,6 +8,13 @@ String >> unicodeGraphemes [
 ]
 
 { #category : '*UnicodeSegmentation-Extensions' }
+String >> unicodeLines [
+	"Answer my parts between the places where a line can end."
+
+	^ UnicodeLines on: self
+]
+
+{ #category : '*UnicodeSegmentation-Extensions' }
 String >> unicodeSentences [
 	"Answer my sentences."
 

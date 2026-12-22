@@ -23,13 +23,17 @@ UnicodeOfficialFilesTest >> backwardBoundariesOf: aSegmentation [
 ]
 
 { #category : 'running' }
-UnicodeOfficialFilesTest >> check: aCase with: aSegmentationClass [
+UnicodeOfficialFilesTest >> check: aCase with: aSegmentationClass marks: aBlock [
 
-	| expected |
-	expected := aCase boundaries asArray.
-	self for: aCase assert: (aSegmentationClass on: aCase string) boundaries equals: expected.
-	self for: aCase assert: (self backwardBoundariesOf: (aSegmentationClass on: aCase string)) equals: expected.
-	self for: aCase assert: (self marksOf: (aSegmentationClass on: aCase string)) equals: aCase marks
+	| segments |
+	segments := aSegmentationClass on: aCase string.
+	self for: aCase assert: segments boundaries equals: aCase boundaries.
+	self for: aCase assert: (self backwardBoundariesOf: segments) equals: aCase boundaries.
+	segments := aSegmentationClass on: aCase string.
+	self
+		for: aCase
+		assert: ((1 to: aCase string size + 1) collect: [ :index | aBlock value: segments value: index ])
+		equals: aCase marks
 ]
 
 { #category : 'running' }
@@ -40,34 +44,51 @@ UnicodeOfficialFilesTest >> for: aCase assert: actual equals: expected [
 ]
 
 { #category : 'running' }
-UnicodeOfficialFilesTest >> marksOf: aSegmentation [
-
-	^ (1 to: aSegmentation string size + 1) collect: [ :index | aSegmentation isBoundary: index ]
-]
-
-{ #category : 'running' }
-UnicodeOfficialFilesTest >> runFile: aString count: aNumber with: aSegmentationClass [
+UnicodeOfficialFilesTest >> runFile: aString count: aNumber with: aSegmentationClass marks: aBlock [
 
 	| cases |
 	cases := UnicodeBreakTestCase allIn: UnicodeDataFiles directory / 'auxiliary' / aString.
 	self assert: cases size equals: aNumber.
-	cases do: [ :each | self check: each with: aSegmentationClass ]
+	cases do: [ :each | self check: each with: aSegmentationClass marks: aBlock ]
 ]
 
 { #category : 'tests' }
 UnicodeOfficialFilesTest >> testGraphemes [
 
-	self runFile: 'GraphemeBreakTest.txt' count: 853 with: UnicodeGraphemes
+	self
+		runFile: 'GraphemeBreakTest.txt'
+		count: 853
+		with: UnicodeGraphemes
+		marks: [ :segments :index | segments isBoundary: index ]
+]
+
+{ #category : 'tests' }
+UnicodeOfficialFilesTest >> testLines [
+	"The file does not tell the mandatory breaks from the allowed ones."
+
+	self
+		runFile: 'LineBreakTest.txt'
+		count: 19346
+		with: UnicodeLines
+		marks: [ :lines :index | lines isBreak: index ]
 ]
 
 { #category : 'tests' }
 UnicodeOfficialFilesTest >> testSentences [
 
-	self runFile: 'SentenceBreakTest.txt' count: 512 with: UnicodeSentences
+	self
+		runFile: 'SentenceBreakTest.txt'
+		count: 512
+		with: UnicodeSentences
+		marks: [ :segments :index | segments isBoundary: index ]
 ]
 
 { #category : 'tests' }
 UnicodeOfficialFilesTest >> testWords [
 
-	self runFile: 'WordBreakTest.txt' count: 1944 with: UnicodeWords
+	self
+		runFile: 'WordBreakTest.txt'
+		count: 1944
+		with: UnicodeWords
+		marks: [ :segments :index | segments isBoundary: index ]
 ]

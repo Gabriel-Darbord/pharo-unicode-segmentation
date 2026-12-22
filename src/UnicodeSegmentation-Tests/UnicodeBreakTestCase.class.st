@@ -37,9 +37,9 @@ UnicodeBreakTestCase class >> fromLine: aString [
 
 { #category : 'accessing' }
 UnicodeBreakTestCase >> boundaries [
-	"Answer the indices of the boundaries."
+	"Answer the indices of the boundaries. The first segment starts at 1, also where the file has × at the start, because no line ends there."
 
-	^ (1 to: marks size) select: [ :index | marks at: index ]
+	^ (1 to: marks size) select: [ :index | index = 1 or: [ marks at: index ] ]
 ]
 
 { #category : 'private' }
