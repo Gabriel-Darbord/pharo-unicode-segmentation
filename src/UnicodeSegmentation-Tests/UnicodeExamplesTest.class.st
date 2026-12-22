@@ -67,6 +67,12 @@ UnicodeExamplesTest >> runExamplesIn: aString from: aSource [
 ]
 
 { #category : 'tests' }
+UnicodeExamplesTest >> runExamplesInFile: aFileReference [
+
+	^ self runExamplesIn: aFileReference contents from: aFileReference basename
+]
+
+{ #category : 'tests' }
 UnicodeExamplesTest >> testClassComments [
 
 	| packages count |
@@ -80,4 +86,14 @@ UnicodeExamplesTest >> testClassComments [
 UnicodeExamplesTest >> testEverySegmentationHasAnExample [
 
 	UnicodeSegmentation withAllSubclassesDo: [ :class | self assert: (self runExamplesIn: class comment from: class name) > 0 ]
+]
+
+{ #category : 'tests' }
+UnicodeExamplesTest >> testReadmeAndPages [
+
+	| directory |
+	directory := UnicodeDataFiles repositoryDirectory.
+	self assert: (self runExamplesInFile: directory / 'README.md') > 0.
+	self assert: (self runExamplesInFile: directory / 'docs' / 'usage.md') > 0.
+	(directory / 'docs') files do: [ :each | self runExamplesInFile: each ]
 ]

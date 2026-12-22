@@ -1,0 +1,50 @@
+# Unicode data
+
+## Files
+
+`data/` holds the files of the Unicode Character Database that this project
+reads, unchanged, in one directory for the Unicode version, at the paths they
+have under `https://www.unicode.org/Public/<version>/ucd/`. The test files are
+there too. All are under the Unicode License V3, in `data/LICENSE.txt`.
+
+| Property | File |
+|---|---|
+| Grapheme_Cluster_Break | `auxiliary/GraphemeBreakProperty.txt` |
+| Word_Break | `auxiliary/WordBreakProperty.txt` |
+| Sentence_Break | `auxiliary/SentenceBreakProperty.txt` |
+| Line_Break | `LineBreak.txt` |
+| Indic_Conjunct_Break | `DerivedCoreProperties.txt` |
+| East_Asian_Width | `EastAsianWidth.txt` |
+| Extended_Pictographic | `emoji/emoji-data.txt` |
+| General_Category | `extracted/DerivedGeneralCategory.txt` |
+
+The line rules ask for the general category of quotation marks, of marks in the
+scripts that need a dictionary, and of unassigned code points.
+
+## Tables
+
+An image needs none of these files. The generator writes the properties into the
+method `UnicodeSegmentationData class>>packed`, as one string: the code points
+where a value begins and the values, compressed with gzip, in base64. One
+command makes it again, in an image that has the group `Generator`:
+
+```smalltalk
+(UnicodeSegmentationDataGenerator on: 'data/18.0.0' asFileReference) generate
+```
+
+The result depends only on the files. A test makes the string again and compares
+it with the one in the image.
+
+At its first use, a kind of segmentation unpacks the properties it reads, and
+makes its own table from them. The unpacked properties are not kept.
+
+## Moving to another version of Unicode
+
+1. Download the files: `scripts/fetch-unicode-data.sh <version>`.
+2. Run the generator on the new directory. It writes the version too.
+3. Read the section "Modifications" of UAX #29 and UAX #14, and change the
+   rules in the subclasses of `UnicodeBreakContext`.
+4. Change the numbers of test cases in `UnicodeOfficialFilesTest`, and run the
+   tests.
+5. Remove the directory of the old version, and change the version in the
+   README and in these pages.

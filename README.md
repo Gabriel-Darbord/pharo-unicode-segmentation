@@ -1,3 +1,75 @@
 # UnicodeSegmentation
 
-Unicode text segmentation for Pharo: graphemes, words, sentences and line breaks. Nothing works yet.
+[![Pharo](https://img.shields.io/badge/Pharo-13--15-%23aac9ff.svg)](https://github.com/pharo-project/Pharo)
+[![CI](https://github.com/Gabriel-Darbord/pharo-unicode-segmentation/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/Gabriel-Darbord/pharo-unicode-segmentation/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
+
+UnicodeSegmentation cuts a Pharo string where a reader expects it: between
+graphemes, words and sentences, and where a line can break. An emoji, a letter
+with its accent or a Devanagari conjunct stays in one piece.
+
+It follows the rules of [UAX #29](https://www.unicode.org/reports/tr29/) and
+[UAX #14](https://www.unicode.org/reports/tr14/) at Unicode 18.0.0, and passes
+every case of the four official test files. It is written in Pharo only, and
+needs no other project, no network and no data file.
+
+## Example
+
+```smalltalk
+| family |
+family := String withAll: (#( 16r1F469 16r200D 16r1F467 33 ) collect: [ :each | each asCharacter ]).
+family size. "4"
+family unicodeGraphemes size. "2"
+family unicodeGraphemes first size. "3"
+```
+
+The string is a woman, a joiner, a girl and an exclamation mark. The first
+three make one emoji on the screen, so they are one grapheme.
+
+```smalltalk
+'Hello, world' unicodeWords words. "#('Hello' 'world')"
+'Is it 3.5? Yes.' unicodeSentences asArray. "#('Is it 3.5? ' 'Yes.')"
+('A well-known fact' unicodeLines wrapTo: 7 measuredBy: [ :line | line size ]) asArray. "#('A well-' 'known' 'fact')"
+```
+
+## Load
+
+```smalltalk
+Metacello new
+	baseline: 'UnicodeSegmentation';
+	repository: 'github://Gabriel-Darbord/pharo-unicode-segmentation:main/src';
+	load
+```
+
+This adds four methods to `String`, all with names that begin with `unicode`.
+To leave them out, load the group `Core` and write
+`UnicodeGraphemes on: aString` in place of `aString unicodeGraphemes`.
+
+## What it does not cover
+
+- There is no dictionary. Thai, Lao, Khmer and other scripts without spaces
+  between words are not cut into words, and their lines break only at spaces
+  and at characters such as ZERO WIDTH SPACE.
+- There are no rules for one language or one place. For example, `Mr. Smith`
+  has a sentence end after `Mr.`
+- The size of a string and the meaning of its indices do not change: a grapheme
+  is a part of a string, not a new kind of character.
+- It does not normalize, change case or sort text, and does not measure it.
+
+## Documentation
+
+- [Using the segments](docs/usage.md): boundaries, moving a cursor, cutting a
+  label, wrapping a paragraph
+- [Rules and limits](docs/rules.md): what each kind follows, and what it leaves
+  out
+- [Unicode data](docs/unicode-data.md): the files, the tables, and how to move
+  to another Unicode version
+- [Speed and size](docs/performance.md): measures, and how to repeat them
+- [Tests](docs/testing.md): the official files, and the comparison with other
+  implementations
+- [Changelog](CHANGELOG.md)
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The files in `data/` and the
+tables made from them are data of Unicode, Inc., under the
+[Unicode License V3](data/LICENSE.txt).

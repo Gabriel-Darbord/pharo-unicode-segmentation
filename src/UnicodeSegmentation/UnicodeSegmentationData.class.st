@@ -5,7 +5,7 @@ I hold the properties of the Unicode Character Database that the segmentation ru
 
 ```smalltalk
 UnicodeSegmentationData unicodeVersion.
-UnicodeSegmentationData properties collect: [ :each | each name ].
+UnicodeSegmentationData allProperties collect: [ :each | each name ].
 ```
 
 Nothing keeps the unpacked properties: `UnicodeBreakAutomaton` reads them once, to make its own tables.
