@@ -10,7 +10,7 @@ Class {
 UnicodeGraphemesTest >> graphemes: codePoints [
 	"Answer the sizes of the graphemes."
 
-	^ ((UnicodeGraphemes on: (self string: codePoints)) collect: [ :each | each size ]) asArray
+	^ (UnicodeGraphemes on: (self string: codePoints)) collect: [ :each | each size ] as: Array
 ]
 
 { #category : 'running' }

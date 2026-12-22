@@ -103,7 +103,7 @@ UnicodeWordContext >> initialize [
 { #category : 'private' }
 UnicodeWordContext >> isAfterLetter [
 
-	^ previous == #ALetter or: [ previous == #Hebrew_Letter ]
+	^ #( ALetter Hebrew_Letter ) includes: previous
 ]
 
 { #category : 'private' }

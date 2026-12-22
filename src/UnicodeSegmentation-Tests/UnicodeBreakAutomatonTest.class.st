@@ -35,7 +35,7 @@ UnicodeBreakAutomatonTest >> testResets [
 	"A reset is the context after the character, whatever comes before."
 
 	self automata do: [ :automaton |
-			#( $a $Z $中 ) do: [ :character |
+			'aZ中' do: [ :character |
 					| reset |
 					reset := automaton contexts at: (automaton resetAt: character asInteger).
 					automaton contexts do: [ :context | self assert: (context after: (automaton classAt: character asInteger)) equals: reset ] ] ].
