@@ -46,6 +46,19 @@ UnicodeLineWrapperTest >> testLineEnds [
 ]
 
 { #category : 'tests' }
+UnicodeLineWrapperTest >> testLongWordIsNotMeasuredAgainForEachLine [
+
+	| measured lines |
+	measured := 0.
+	lines := (UnicodeLines on: (String new: 10000 withAll: $a) , ' bc de') wrapTo: 80 measuredBy: [ :text |
+			         measured := measured + text size.
+			         text size ].
+	self assert: lines size equals: 126.
+	self assert: lines last equals: 'bc de'.
+	self assert: measured < 200000
+]
+
+{ #category : 'tests' }
 UnicodeLineWrapperTest >> testNoBreakInsideOfAGrapheme [
 	"UAX #14 allows a break between a space and a combining mark, but both are in one grapheme."
 
@@ -56,6 +69,13 @@ UnicodeLineWrapperTest >> testNoBreakInsideOfAGrapheme [
 			'ab'.
 			(string copyFrom: 3 to: 5).
 			'd' }
+]
+
+{ #category : 'tests' }
+UnicodeLineWrapperTest >> testRestOfATooWideWordSharesItsLine [
+
+	self assert: (self wrap: 'abcdefgh ij kl' to: 5) equals: #( 'abcde' 'fgh' 'ij kl' ).
+	self assert: (self wrap: 'abcdefg ij kl' to: 5) equals: #( 'abcde' 'fg ij' 'kl' )
 ]
 
 { #category : 'tests' }
