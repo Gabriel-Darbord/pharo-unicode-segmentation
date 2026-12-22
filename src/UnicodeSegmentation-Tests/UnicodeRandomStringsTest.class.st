@@ -92,6 +92,23 @@ UnicodeRandomStringsTest >> testSegmentsJoinToTheString [
 ]
 
 { #category : 'tests' }
+UnicodeRandomStringsTest >> testWrapAddsNoBlankLine [
+	"A line without anything visible is at the start of the text or after a line end, whatever the width."
+
+	self
+		stringsFor: UnicodeLines
+		count: 200
+		size: 60
+		do: [ :string |
+				| lines |
+				lines := UnicodeLines on: string.
+				0 to: 3 do: [ :width |
+						(lines wrapIntervalsTo: width measuredBy: [ :text | text size ]) do: [ :each |
+								(lines lastVisibleFrom: each last downTo: each first) < each first ifTrue: [
+									self assert: (each first = 1 or: [ lines isMandatoryBreak: each first ]) ] ] ] ]
+]
+
+{ #category : 'tests' }
 UnicodeRandomStringsTest >> testWrapKeepsEveryCharacter [
 
 	self

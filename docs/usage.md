@@ -129,7 +129,8 @@ part ]`.
 - The spaces and the line end at the end of a line are not in the line, and are
   not measured.
 - A part that is wider than the width, such as a very long word, is cut between
-  two graphemes. A grapheme that is itself too wide is alone on its line.
+  two graphemes. A grapheme that is itself too wide is alone on its line, with
+  the spaces and the line end that follow it.
 - UAX #14 allows a break between a space and a combining mark after it. These
   two are one grapheme, so the wrap does not use that break.
 - An empty text has no line, and a line end at the end of the text does not add

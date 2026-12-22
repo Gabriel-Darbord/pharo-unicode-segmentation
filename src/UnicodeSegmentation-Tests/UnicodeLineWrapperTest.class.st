@@ -39,6 +39,15 @@ UnicodeLineWrapperTest >> testIntervals [
 ]
 
 { #category : 'tests' }
+UnicodeLineWrapperTest >> testLineEndStaysAfterATooWideGrapheme [
+
+	self assert: (self wrap: 'a' , String lf , 'b' to: 0) equals: #( 'a' 'b' ).
+	self assert: (self wrap: 'a  ' , String crlf , 'b' to: 0) equals: #( 'a' 'b' ).
+	self assert: (self wrap: 'a' , String lf to: 0) equals: #( 'a' ).
+	self assert: (self wrap: 'a' , String lf , String lf , 'b' to: 0) equals: #( 'a' '' 'b' )
+]
+
+{ #category : 'tests' }
 UnicodeLineWrapperTest >> testLineEnds [
 
 	self assert: (self wrap: 'one' , String crlf , String crlf , 'two three' to: 20) equals: #( 'one' '' 'two three' ).
@@ -83,6 +92,21 @@ UnicodeLineWrapperTest >> testSpacesAtTheEndMayPassTheWidth [
 
 	self assert: (self wrap: 'one     two' to: 3) equals: #( 'one' 'two' ).
 	self assert: (self wrap: '     ' to: 3) equals: #( '' )
+]
+
+{ #category : 'tests' }
+UnicodeLineWrapperTest >> testSpacesStayAfterATooWideGrapheme [
+
+	| emoji |
+	emoji := String with: 16r1F600 asCharacter.
+	self assert: ((UnicodeLines on: emoji , ' ' , emoji) wrapIntervalsTo: 1 measuredBy: [ :text | text size * 2 ]) equals: {
+			(1 to: 2).
+			(3 to: 3) }.
+	self
+		assert: ((UnicodeLines on: 'W i W') wrapTo: 5 measuredBy: [ :text | text size * 3 + ((text occurrencesOf: $W) * 6) ])
+		equals: #( 'W' 'i' 'W' ).
+	self assert: (self wrap: 'ab   cd' to: 0) equals: #( 'a' 'b' 'c' 'd' ).
+	self assert: (self wrap: 'a )' to: 0) equals: #( 'a' ')' )
 ]
 
 { #category : 'tests' }

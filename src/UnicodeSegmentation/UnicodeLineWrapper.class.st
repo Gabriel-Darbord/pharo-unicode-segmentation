@@ -50,10 +50,10 @@ UnicodeLineWrapper >> breakAfter: anIndex [
 
 { #category : 'private' }
 UnicodeLineWrapper >> cutFrom: start [
-	"Answer the last boundary between two graphemes, up to cutEnd, that fits. When none does, take one grapheme."
+	"Answer the last boundary between two graphemes, up to cutEnd, that fits. When none does, take one grapheme, with the spaces and the line end after it."
 
 	^ (self lastFittingFrom: start next: [ :end | end < cutEnd ifTrue: [ graphemes nextBoundaryAfter: end ] ]) ifNil: [
-		  graphemes nextBoundaryAfter: start ]
+		  self skipInvisibleFrom: (graphemes nextBoundaryAfter: start) ]
 ]
 
 { #category : 'private' }
@@ -135,6 +135,20 @@ UnicodeLineWrapper >> setLines: someLines width: aNumber measure: aBlock [
 	width := aNumber.
 	measure := aBlock.
 	cutEnd := 0
+]
+
+{ #category : 'private' }
+UnicodeLineWrapper >> skipInvisibleFrom: aBoundary [
+	"Answer the boundary after the spaces and the line end that begin at aBoundary. I stop at cutEnd, which comes after a line end."
+
+	| end |
+	end := aBoundary.
+	[ end < cutEnd ] whileTrue: [
+			| next |
+			next := graphemes nextBoundaryAfter: end.
+			(lines lastVisibleFrom: next - 1 downTo: end) < end ifFalse: [ ^ end ].
+			end := next ].
+	^ end
 ]
 
 { #category : 'accessing' }
