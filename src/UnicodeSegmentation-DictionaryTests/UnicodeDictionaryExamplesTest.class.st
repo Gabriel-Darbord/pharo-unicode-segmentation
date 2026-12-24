@@ -25,6 +25,8 @@ UnicodeDictionaryExamplesTest >> testClassComments [
 		           UnicodeLaoDictionary.
 		           UnicodeKhmerDictionary.
 		           UnicodeBurmeseDictionary.
+		           UnicodeChineseJapaneseDictionary.
+		           UnicodeChineseJapaneseGenerator.
 		           UnicodeDictionaryGenerator.
 		           self class } flatCollect: [ :each | each package definedClasses ].
 	count := classes inject: 0 into: [ :sum :class | sum + (self runExamplesIn: class comment from: class name) ].
@@ -40,5 +42,6 @@ UnicodeDictionaryExamplesTest >> testEverySegmentationHasAnExample [
 		UnicodeThaiDictionary.
 		UnicodeLaoDictionary.
 		UnicodeKhmerDictionary.
-		UnicodeBurmeseDictionary } do: [ :class | self assert: (self runExamplesIn: class comment from: class name) > 0 ]
+		UnicodeBurmeseDictionary.
+		UnicodeChineseJapaneseDictionary } do: [ :class | self assert: (self runExamplesIn: class comment from: class name) > 0 ]
 ]

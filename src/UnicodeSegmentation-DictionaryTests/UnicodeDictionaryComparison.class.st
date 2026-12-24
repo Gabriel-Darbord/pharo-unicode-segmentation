@@ -1,5 +1,5 @@
 "
-I compare the boundaries that the dictionaries give with those of ICU4J 79.1. The script `scripts/compare/icu4j/with-pharo.sh` runs me with all I need, and the page `docs/dictionaries.md` says what I have found.
+I compare the boundaries that the dictionaries of Thai, Lao and Khmer give, without the others, with those of ICU4J 79.1. My subclass `UnicodeExactComparison` compares all the dictionaries together. The script `scripts/compare/icu4j/with-pharo.sh` runs me with all I need, and the page `docs/dictionaries.md` says what I have found.
 
 I write texts to a file, and the program in `scripts/compare/icu4j` answers them in another file. Then I count the boundaries that are the same, and list the others:
 
@@ -142,7 +142,6 @@ UnicodeDictionaryComparison >> compare: strings with: answers [
 UnicodeDictionaryComparison >> compareLines: lines answers: found [
 
 	| string |
-	self assert: (lines collect: [ :each | each first ] as: String) = 'WVLM'.
 	string := self stringIn: lines first.
 	texts := texts + 1.
 	self
@@ -163,8 +162,9 @@ UnicodeDictionaryComparison >> compareStream: questions with: replies [
 
 	[ questions atEnd ] whileFalse: [
 			| lines found |
-			lines := (1 to: 4) collect: [ :each | questions nextLine ].
-			found := (1 to: 4) collect: [ :each | self nextIndicesIn: replies ].
+			lines := self kinds asArray collect: [ :each | questions nextLine ].
+			found := lines collect: [ :each | self nextIndicesIn: replies ].
+			self assert: (lines collect: [ :each | each first ] as: String) = self kinds.
 			self compareLines: lines answers: found ].
 	replies atEnd ifFalse: [ self error: 'There are more answers than questions' ]
 ]
@@ -246,6 +246,13 @@ UnicodeDictionaryComparison >> initialize [
 UnicodeDictionaryComparison >> isMark: aCharacter [
 
 	^ (UnicodeWordContext automaton classAt: aCharacter asInteger) isAnyOf: #( Extend Format ZWJ )
+]
+
+{ #category : 'accessing' }
+UnicodeDictionaryComparison >> kinds [
+	"Answer the letter of each line that I write for a text."
+
+	^ 'WVLM'
 ]
 
 { #category : 'accessing' }
@@ -339,7 +346,7 @@ UnicodeDictionaryComparison >> unexplained [
 { #category : 'writing' }
 UnicodeDictionaryComparison >> write: aString locale: aLocale on: aStream [
 
-	'WVLM' do: [ :kind |
+	self kinds do: [ :kind |
 			aStream
 				nextPut: kind;
 				nextPut: $:;

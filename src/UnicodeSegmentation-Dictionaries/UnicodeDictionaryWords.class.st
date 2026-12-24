@@ -1,5 +1,5 @@
 "
-I cut a string into words as `UnicodeWords` does, and I look up the words of Thai, Lao and Khmer text in dictionaries, as nothing stands between them.
+I cut a string into words as `UnicodeWords` does, and I look up in dictionaries the words of languages that put nothing between them: Thai, Lao, Khmer, Burmese, Chinese and Japanese.
 
 ```smalltalk
 (UnicodeDictionaryWords on: 'ภาษาไทยง่าย ok') asArray. ""#('ภาษา' 'ไทย' 'ง่าย' ' ' 'ok')""
@@ -13,7 +13,7 @@ I use the dictionary of each language that is loaded in the image. To use only s
 (UnicodeDictionaryWords on: 'ภาษาไทย' dictionaries: { UnicodeThaiDictionary default }) asArray. ""#('ภาษา' 'ไทย')""
 ```
 
-A run of characters of such a script that has no dictionary here is one segment. My rules are in `UnicodeDictionaryWordContext`.
+A run of characters of such a script that has no dictionary here is one segment. My rules are in `UnicodeDictionaryWordContext`, and in `UnicodeChineseJapaneseWordContext` when I have the dictionary of these languages.
 "
 Class {
 	#name : 'UnicodeDictionaryWords',
@@ -44,6 +44,13 @@ UnicodeDictionaryWords class >> on: aString dictionaries: aCollection [
 	"aCollection has instances of UnicodeDictionary."
 
 	^ (super on: aString) setDictionaries: (UnicodeDictionarySet withAll: aCollection)
+]
+
+{ #category : 'accessing' }
+UnicodeDictionaryWords >> automaton [
+	"The rules can depend on the dictionaries."
+
+	^ dictionaries wordContextClass automaton
 ]
 
 { #category : 'private' }

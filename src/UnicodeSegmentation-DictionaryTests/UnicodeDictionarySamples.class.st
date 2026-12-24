@@ -13,7 +13,7 @@ A paragraph is of one of these kinds:
 - words of the dictionary, one after the other;
 - words, damaged words and characters of the script in any order;
 - the same, with spaces, digits, punctuation, joiners, marks, emoji and other scripts between them;
-- the same, with Chinese, Japanese, Korean and Burmese text too. ICU has dictionaries for them, and this project has none.
+- the same, with Chinese, Japanese, Korean and Burmese text too. A comparison without these dictionaries can then find what they change.
 "
 Class {
 	#name : 'UnicodeDictionarySamples',
@@ -132,6 +132,20 @@ UnicodeDictionarySamples >> setDictionary: aDictionary [
 ]
 
 { #category : 'texts' }
+UnicodeDictionarySamples >> stringsThatAreNoWords: count [
+	"Answer as many different strings. Each one is a word that I cut, or with one more character."
+
+	| known strings |
+	known := words asSet.
+	strings := Set new: count.
+	[ strings size < count ] whileTrue: [
+			| string |
+			string := self damage: (self oneOf: words).
+			(known includes: string) ifFalse: [ strings add: string ] ].
+	^ strings asArray
+]
+
+{ #category : 'texts' }
 UnicodeDictionarySamples >> textFrom: codePoints [
 
 	^ codePoints collect: [ :each | each asCharacter ] as: String
@@ -139,7 +153,7 @@ UnicodeDictionarySamples >> textFrom: codePoints [
 
 { #category : 'texts' }
 UnicodeDictionarySamples >> textsWithOtherDictionaries [
-	"Answer texts in the scripts for which ICU has a dictionary, and this project has none."
+	"Answer texts in Chinese, Japanese, Korean and Burmese."
 
 	^ #( ' ' 'word' '12' '_' ) , (#( #( 16r65E5 16r672C 16r8A9E ) #( 16r4E2D 16r56FD ) #( 16r3053 16r3093 16r306B 16r3061 16r306F )
 	      #( 16r30AB 16r30BF 16r30AB 16r30CA ) #( 16r30FC ) #( 16rD55C 16rAD6D 16rC5B4 ) #( 16r301 ) #( 16r3001 ) #( 16r1006 16r103C

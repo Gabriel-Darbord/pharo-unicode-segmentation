@@ -59,9 +59,9 @@ UnicodeDictionaryGenerator >> compile: selector value: anObject in: aDictionaryC
 
 { #category : 'generating' }
 UnicodeDictionaryGenerator >> generate [
-	"Write the table of each language that is loaded in the image."
+	"Write the table of each language that is loaded in the image and has a list of words without costs."
 
-	UnicodeDictionary allSubclassesDo: [ :each | each isAbstract ifFalse: [ self generate: each ] ].
+	UnicodeDictionary allSubclassesDo: [ :each | (each isAbstract or: [ each hasCosts ]) ifFalse: [ self generate: each ] ].
 	UnicodeDictionary reset
 ]
 

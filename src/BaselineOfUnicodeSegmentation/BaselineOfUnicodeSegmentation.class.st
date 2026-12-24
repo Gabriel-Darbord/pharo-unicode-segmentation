@@ -4,9 +4,11 @@ I load the packages of UnicodeSegmentation. None of them needs another project.
 - `Core`: the segmentation, without any method added to a class of Pharo;
 - `Extensions`: Core, and some methods on `String` that open it;
 - `Thai`, `Lao`, `Khmer`, `Burmese`: Core, the segmentation with dictionaries, and the dictionary of the language;
+- `ChineseJapanese`: the same for Chinese and Japanese, which share one dictionary;
 - `Dictionaries`: Thai, Lao and Khmer;
 - `Generator`: Core, and the reader of the files of the Unicode Character Database that writes the tables of Core;
 - `DictionaryGenerator`: Dictionaries, and the reader of the word lists of ICU that writes their tables;
+- `ChineseJapaneseGenerator`: ChineseJapanese, and the reader of the files that its tables are made from;
 - `Tests`: all of it, and the tests;
 - `default`: Extensions.
 
@@ -34,19 +36,22 @@ BaselineOfUnicodeSegmentation >> baseline: spec [
 				package: 'UnicodeSegmentation-Extensions' with: [ spec requires: #( 'UnicodeSegmentation' ) ];
 				package: 'UnicodeSegmentation-Generator' with: [ spec requires: #( 'UnicodeSegmentation' ) ];
 				package: 'UnicodeSegmentation-Dictionaries' with: [ spec requires: #( 'UnicodeSegmentation' ) ].
-			#( 'UnicodeSegmentation-Thai' 'UnicodeSegmentation-Lao' 'UnicodeSegmentation-Khmer' 'UnicodeSegmentation-Burmese' ) do: [
-					:language |
+			#( 'UnicodeSegmentation-Thai' 'UnicodeSegmentation-Lao' 'UnicodeSegmentation-Khmer' 'UnicodeSegmentation-Burmese'
+			   'UnicodeSegmentation-ChineseJapanese' ) do: [ :language |
 					spec package: language with: [
 							spec
 								requires: #( 'UnicodeSegmentation-Dictionaries' );
 								postLoadDoIt: #resetDictionaries ] ].
 			spec
 				package: 'UnicodeSegmentation-DictionaryGenerator' with: [ spec requires: #( 'UnicodeSegmentation-Dictionaries' ) ];
+				package: 'UnicodeSegmentation-ChineseJapaneseGenerator'
+				with: [ spec requires: #( 'UnicodeSegmentation-ChineseJapanese' 'UnicodeSegmentation-DictionaryGenerator'
+						   'UnicodeSegmentation-Generator' ) ];
 				package: 'UnicodeSegmentation-Tests'
 				with: [ spec requires: #( 'UnicodeSegmentation-Extensions' 'UnicodeSegmentation-Generator' ) ];
 				package: 'UnicodeSegmentation-DictionaryTests'
 				with: [ spec requires: #( 'UnicodeSegmentation-Tests' 'UnicodeSegmentation-DictionaryGenerator'
-						   'Dictionaries' 'Burmese' ) ].
+						   'UnicodeSegmentation-ChineseJapaneseGenerator' 'Dictionaries' 'Burmese' ) ].
 			spec
 				group: 'Core' with: #( 'UnicodeSegmentation' );
 				group: 'Extensions' with: #( 'UnicodeSegmentation-Extensions' );
@@ -54,9 +59,11 @@ BaselineOfUnicodeSegmentation >> baseline: spec [
 				group: 'Lao' with: #( 'UnicodeSegmentation-Lao' );
 				group: 'Khmer' with: #( 'UnicodeSegmentation-Khmer' );
 				group: 'Burmese' with: #( 'UnicodeSegmentation-Burmese' );
+				group: 'ChineseJapanese' with: #( 'UnicodeSegmentation-ChineseJapanese' );
 				group: 'Dictionaries' with: #( 'Thai' 'Lao' 'Khmer' );
 				group: 'Generator' with: #( 'UnicodeSegmentation-Generator' );
 				group: 'DictionaryGenerator' with: #( 'UnicodeSegmentation-DictionaryGenerator' 'Dictionaries' );
+				group: 'ChineseJapaneseGenerator' with: #( 'UnicodeSegmentation-ChineseJapaneseGenerator' );
 				group: 'Tests' with: #( 'UnicodeSegmentation-Tests' 'UnicodeSegmentation-DictionaryTests' );
 				group: 'default' with: #( 'Extensions' ) ]
 ]

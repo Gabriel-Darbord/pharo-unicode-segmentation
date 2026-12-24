@@ -14,6 +14,8 @@ for file in \
 	DerivedCoreProperties.txt \
 	EastAsianWidth.txt \
 	LineBreak.txt \
+	Scripts.txt \
+	UnicodeData.txt \
 	auxiliary/GraphemeBreakProperty.txt \
 	auxiliary/GraphemeBreakTest.txt \
 	auxiliary/LineBreakTest.txt \
