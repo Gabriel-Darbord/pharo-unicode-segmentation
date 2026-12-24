@@ -16,7 +16,7 @@ lines mandatoryBreaks. ""#(9 14)""
 lines allowedBreaks. ""#(5)""
 ```
 
-I have no dictionary and no rule for one language. Thai, Lao, Khmer and other scripts of the class SA need a dictionary to break between words. As UAX #14 asks without one, I treat their characters as letters, so a line breaks there only at spaces and at characters such as ZERO WIDTH SPACE.
+I have no dictionary and no rule for one language. Thai, Lao, Khmer and other scripts of the class SA need a dictionary to break between words. As UAX #14 asks without one, I treat their characters as letters, so a line breaks there only at spaces and at characters such as ZERO WIDTH SPACE. For Thai, Lao and Khmer, `UnicodeDictionaryLines` also breaks between words. It is in the optional package `UnicodeSegmentation-Dictionaries`.
 "
 Class {
 	#name : 'UnicodeLines',

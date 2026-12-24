@@ -3,7 +3,10 @@ I load the packages of UnicodeSegmentation. None of them needs another project.
 
 - `Core`: the segmentation, without any method added to a class of Pharo;
 - `Extensions`: Core, and some methods on `String` that open it;
+- `Thai`, `Lao`, `Khmer`: Core, the segmentation with dictionaries, and the dictionary of the language;
+- `Dictionaries`: the three languages;
 - `Generator`: Core, and the reader of the files of the Unicode Character Database that writes the tables of Core;
+- `DictionaryGenerator`: Dictionaries, and the reader of the word lists of ICU that writes their tables;
 - `Tests`: all of it, and the tests;
 - `default`: Extensions.
 
@@ -30,13 +33,29 @@ BaselineOfUnicodeSegmentation >> baseline: spec [
 				package: 'UnicodeSegmentation' with: [ spec postLoadDoIt: #resetAutomata ];
 				package: 'UnicodeSegmentation-Extensions' with: [ spec requires: #( 'UnicodeSegmentation' ) ];
 				package: 'UnicodeSegmentation-Generator' with: [ spec requires: #( 'UnicodeSegmentation' ) ];
+				package: 'UnicodeSegmentation-Dictionaries' with: [ spec requires: #( 'UnicodeSegmentation' ) ].
+			#( 'UnicodeSegmentation-Thai' 'UnicodeSegmentation-Lao' 'UnicodeSegmentation-Khmer' ) do: [ :language |
+					spec package: language with: [
+							spec
+								requires: #( 'UnicodeSegmentation-Dictionaries' );
+								postLoadDoIt: #resetDictionaries ] ].
+			spec
+				package: 'UnicodeSegmentation-DictionaryGenerator' with: [ spec requires: #( 'UnicodeSegmentation-Dictionaries' ) ];
 				package: 'UnicodeSegmentation-Tests'
-				with: [ spec requires: #( 'UnicodeSegmentation-Extensions' 'UnicodeSegmentation-Generator' ) ].
+				with: [ spec requires: #( 'UnicodeSegmentation-Extensions' 'UnicodeSegmentation-Generator' ) ];
+				package: 'UnicodeSegmentation-DictionaryTests'
+				with: [ spec requires: #( 'UnicodeSegmentation-Tests' 'UnicodeSegmentation-DictionaryGenerator'
+						   'Dictionaries' ) ].
 			spec
 				group: 'Core' with: #( 'UnicodeSegmentation' );
 				group: 'Extensions' with: #( 'UnicodeSegmentation-Extensions' );
+				group: 'Thai' with: #( 'UnicodeSegmentation-Thai' );
+				group: 'Lao' with: #( 'UnicodeSegmentation-Lao' );
+				group: 'Khmer' with: #( 'UnicodeSegmentation-Khmer' );
+				group: 'Dictionaries' with: #( 'Thai' 'Lao' 'Khmer' );
 				group: 'Generator' with: #( 'UnicodeSegmentation-Generator' );
-				group: 'Tests' with: #( 'UnicodeSegmentation-Tests' );
+				group: 'DictionaryGenerator' with: #( 'UnicodeSegmentation-DictionaryGenerator' 'Dictionaries' );
+				group: 'Tests' with: #( 'UnicodeSegmentation-Tests' 'UnicodeSegmentation-DictionaryTests' );
 				group: 'default' with: #( 'Extensions' ) ]
 ]
 
@@ -45,4 +64,11 @@ BaselineOfUnicodeSegmentation >> resetAutomata [
 	"An image that has used an older version keeps the tables made from its rules and its data. Metacello sends this after it loads the package UnicodeSegmentation."
 
 	self class environment at: #UnicodeBreakContext ifPresent: [ :contextClass | contextClass resetAutomata ]
+]
+
+{ #category : 'actions' }
+BaselineOfUnicodeSegmentation >> resetDictionaries [
+	"An image that has used an older version keeps its tables. Metacello sends this after it loads the package of a language."
+
+	self class environment at: #UnicodeDictionary ifPresent: [ :dictionaryClass | dictionaryClass reset ]
 ]

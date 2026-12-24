@@ -82,7 +82,7 @@ UnicodeBoundaryWindow >> extendBackwardTo: anIndex [
 				readUpTo: anIndex.
 			^ self ].
 	known := OrderedCollection new.
-	reader := UnicodeBoundaryScanner on: string automaton: automaton.
+	reader := self newScanner.
 	self start: reader after: reset.
 	reader boundariesUpTo: start do: [ :boundary | known addLast: boundary ].
 	boundaries addAllFirst: known.
@@ -115,7 +115,7 @@ UnicodeBoundaryWindow >> isBoundary: anIndex [
 UnicodeBoundaryWindow >> lastResetFrom: first downTo: last [
 	"Answer the index of the last character with a reset, going back from first, or last when none comes after it."
 
-	first to: last + 1 by: -1 do: [ :index | (automaton resetAt: (string at: index) asInteger) = 0 ifFalse: [ ^ index ] ].
+	first to: last + 1 by: -1 do: [ :index | (self resetAt: (string at: index) asInteger) = 0 ifFalse: [ ^ index ] ].
 	^ last
 ]
 
@@ -133,6 +133,12 @@ UnicodeBoundaryWindow >> nearness [
 	"How many unknown characters I read rather than forget what I know."
 
 	^ 256
+]
+
+{ #category : 'private' }
+UnicodeBoundaryWindow >> newScanner [
+
+	^ UnicodeBoundaryScanner on: string automaton: automaton
 ]
 
 { #category : 'private' }
@@ -157,12 +163,19 @@ UnicodeBoundaryWindow >> readUpTo: anIndex [
 	scanner boundariesUpTo: anIndex do: [ :boundary | boundaries addLast: boundary ]
 ]
 
+{ #category : 'private' }
+UnicodeBoundaryWindow >> resetAt: codePoint [
+	"Answer the number of the context after this character when a scanner can start there, and 0 otherwise."
+
+	^ automaton resetAt: codePoint
+]
+
 { #category : 'initialization' }
 UnicodeBoundaryWindow >> setString: aString automaton: anAutomaton [
 
 	string := aString.
 	automaton := anAutomaton.
-	scanner := UnicodeBoundaryScanner on: aString automaton: anAutomaton.
+	scanner := self newScanner.
 	start := 0.
 	boundaries := OrderedCollection new
 ]
