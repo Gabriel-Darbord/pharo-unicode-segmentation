@@ -17,7 +17,7 @@ words isWordAt: 4. ""true""
 words isWordAt: 3. ""false""
 ```
 
-I have no dictionary. In a script that does not put spaces between words, such as Chinese or Thai, my segments are often shorter than the words, or longer.
+I have no dictionary. In a script that does not put spaces between words, such as Chinese or Thai, my segments are often shorter than the words, or longer. For Thai, Lao and Khmer, `UnicodeDictionaryWords` finds the words. It is in the optional package `UnicodeSegmentation-Dictionaries`.
 "
 Class {
 	#name : 'UnicodeWords',

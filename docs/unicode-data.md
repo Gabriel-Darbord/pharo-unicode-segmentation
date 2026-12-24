@@ -7,6 +7,10 @@ reads, unchanged, in one directory for the Unicode version, at the paths they
 have under `https://www.unicode.org/Public/<version>/ucd/`. The test files are
 there too. All are under the Unicode License V3, in `data/LICENSE.txt`.
 
+`data/icu-79.1/` is for [the dictionaries](dictionaries.md), and holds files of
+ICU with their own notices. `data/icu4j-79.1/` holds answers of ICU4J that the
+tests read.
+
 | Property | File |
 |---|---|
 | Grapheme_Cluster_Break | `auxiliary/GraphemeBreakProperty.txt` |
@@ -47,6 +51,8 @@ makes its own table from them. The unpacked properties are not kept.
 3. Read the section "Modifications" of UAX #29 and UAX #14, and change the
    rules in the subclasses of `UnicodeBreakContext`.
 4. Change the numbers of test cases in `UnicodeOfficialFilesTest`, and run the
-   tests.
+   tests. The answers of ICU4J in `data/icu4j-79.1/` are for the version that
+   ICU4J has. Take an ICU4J at the new version, or write the reason of each new
+   difference in `UnicodeDictionaryComparison`.
 5. Remove the directory of the old version, and change the version in the
    README and in these pages.

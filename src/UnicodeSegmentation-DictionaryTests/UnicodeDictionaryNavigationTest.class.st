@@ -1,0 +1,200 @@
+"
+I check that all ways to find a boundary agree when a dictionary cuts the text: forward, backward, and a question about one index, in any order. I also count how many characters are read, as `UnicodeReadingTest` does, when a text grows to more than 100,000 characters.
+"
+Class {
+	#name : 'UnicodeDictionaryNavigationTest',
+	#superclass : 'TestCase',
+	#category : 'UnicodeSegmentation-DictionaryTests-Tests',
+	#package : 'UnicodeSegmentation-DictionaryTests',
+	#tag : 'Tests'
+}
+
+{ #category : 'running' }
+UnicodeDictionaryNavigationTest >> assertReadsGrowWithTheSize: aBlock [
+	"When the size doubles, so does the number of characters read. No text has more than some reads for each character."
+
+	self hardTexts do: [ :text |
+			self kinds do: [ :kind |
+					| rates |
+					rates := #( 32000 64000 128000 ) collect: [ :size | self readsOf: (self repeat: text to: size) with: kind by: aBlock ].
+					self assert: rates max < 10.
+					self assert: rates last <= (rates first * 1.01) ] ]
+]
+
+{ #category : 'running' }
+UnicodeDictionaryNavigationTest >> forEachParagraph: count do: aBlock [
+	"Evaluate aBlock with as many paragraphs of each language, and each kind of segmentation."
+
+	self samples do: [ :samples |
+			count timesRepeat: [
+					| paragraph |
+					paragraph := samples nextParagraph.
+					self kinds do: [ :kind | aBlock value: paragraph value: kind ] ] ]
+]
+
+{ #category : 'running' }
+UnicodeDictionaryNavigationTest >> hardTexts [
+	"Answer texts that are one run each: words that begin alike and can be combined in many ways, characters that begin no word, and marks."
+
+	^ {
+		  'ตากลม'.
+		  'มากกว่า'.
+		  'การ'.
+		  'ฟฟฝฝ'.
+		  'ฃ'.
+		  (String with: 16rE31 asCharacter).
+		  'ພາສາ'.
+		  (String with: 16rEAF asCharacter).
+		  'ខ្មែរ'.
+		  'កខគឃង'.
+		  (String with: 16r17D2 asCharacter) }
+]
+
+{ #category : 'running' }
+UnicodeDictionaryNavigationTest >> indicesOf: aString shuffledWith: samples [
+
+	| indices |
+	indices := (1 to: aString size) asArray.
+	indices size to: 2 by: -1 do: [ :index | indices swap: index with: (samples nextInteger: index) ].
+	^ indices
+]
+
+{ #category : 'running' }
+UnicodeDictionaryNavigationTest >> intervalAt: anIndex in: boundaries [
+
+	^ (boundaries reverse detect: [ :each | each <= anIndex ]) to: (boundaries detect: [ :each | each > anIndex ]) - 1
+]
+
+{ #category : 'running' }
+UnicodeDictionaryNavigationTest >> kinds [
+
+	^ {
+		  UnicodeDictionaryWords.
+		  UnicodeDictionaryLines }
+]
+
+{ #category : 'running' }
+UnicodeDictionaryNavigationTest >> readsOf: aString with: aSegmentationClass by: aBlock [
+	"Answer how many characters are read for each character of the string."
+
+	| counter |
+	counter := UnicodeReadCounter on: aString.
+	aBlock value: (aSegmentationClass on: counter) value: aString size.
+	^ counter reads / aString size
+]
+
+{ #category : 'running' }
+UnicodeDictionaryNavigationTest >> repeat: aString to: size [
+
+	^ String new: size streamContents: [ :stream | size // aString size timesRepeat: [ stream nextPutAll: aString ] ]
+]
+
+{ #category : 'running' }
+UnicodeDictionaryNavigationTest >> samples [
+	"Answer the random paragraphs of each language, always the same ones."
+
+	^ {
+		  UnicodeThaiDictionary.
+		  UnicodeLaoDictionary.
+		  UnicodeKhmerDictionary } collect: [ :each |
+			  (UnicodeDictionarySamples for: each default)
+				  seed: 7;
+				  yourself ]
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryNavigationTest >> testEachIndexInAnyOrder [
+	"The same object answers all the questions, so it keeps what it learned from the ones before."
+
+	self samples do: [ :samples |
+			30 timesRepeat: [
+					| text |
+					text := samples nextParagraph , samples nextParagraph , samples nextParagraph.
+					self kinds do: [ :kind |
+							| boundaries segments |
+							boundaries := (kind on: text) boundaries.
+							segments := kind on: text.
+							(self indicesOf: text shuffledWith: samples) do: [ :index |
+								self
+									assert: text -> index -> (segments intervalAt: index)
+									equals: text -> index -> (self intervalAt: index in: boundaries) ] ] ] ]
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryNavigationTest >> testEachIndexOfALongRun [
+	"The run is longer than what a window keeps at once."
+
+	self hardTexts do: [ :each |
+			self kinds do: [ :kind |
+					| text boundaries marks segments |
+					text := self repeat: each to: 3000.
+					boundaries := (kind on: text) boundaries.
+					marks := Array new: text size + 1 withAll: false.
+					boundaries do: [ :index | marks at: index put: true ].
+					segments := kind on: text.
+					(self indicesOf: text shuffledWith: self samples first) do: [ :index |
+						self assert: each -> index -> (segments isBoundary: index) equals: each -> index -> (marks at: index) ] ] ]
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryNavigationTest >> testEachIndexWithANewObject [
+
+	self forEachParagraph: 60 do: [ :text :kind |
+			| boundaries |
+			boundaries := (kind on: text) boundaries.
+			1 to: text size + 1 do: [ :index |
+				self assert: text -> index -> ((kind on: text) isBoundary: index) equals: text -> index -> (boundaries includes: index) ].
+			1 to: text size do: [ :index |
+					self
+						assert: text -> index -> ((kind on: text) nextBoundaryAfter: index)
+						equals: text -> index -> (boundaries detect: [ :each | each > index ]).
+					self
+						assert: text -> index -> ((kind on: text) previousBoundaryBefore: index + 1)
+						equals: text -> index -> (boundaries reverse detect: [ :each | each <= index ]) ] ]
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryNavigationTest >> testFirstWordsOfALongText [
+	"Who asks for the first word does not wait for the rest. A run without any known word is one word, so it is not here."
+
+	#( 'ตากลม' 'มากกว่า' 'ພາສາ' 'ខ្មែរ' ) do: [ :each |
+			self kinds do: [ :kind |
+					| counter |
+					counter := UnicodeReadCounter on: (self repeat: each to: 100000).
+					self assert: ((kind on: counter) nextBoundaryAfter: 1) equals: each size + 1.
+					self assert: counter reads < 200 ] ]
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryNavigationTest >> testForwardAndBackwardCoverTheTextOnce [
+
+	self forEachParagraph: 500 do: [ :text :kind |
+			| segments forward backward next |
+			segments := kind on: text.
+			self assert: (String streamContents: [ :stream | segments do: [ :each | stream nextPutAll: each ] ]) equals: text.
+			forward := OrderedCollection new.
+			next := 1.
+			segments startsAndEndsDo: [ :start :end |
+					self assert: text -> start equals: text -> next.
+					self assert: end >= start.
+					next := end + 1.
+					forward add: (start to: end) ].
+			self assert: next equals: text size + 1.
+			backward := OrderedCollection new.
+			(kind on: text) reverseStartsAndEndsDo: [ :start :end | backward addFirst: (start to: end) ].
+			self assert: text -> backward equals: text -> forward ]
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryNavigationTest >> testReadsOfEachIndex [
+
+	self assertReadsGrowWithTheSize: [ :segments :size | 1 to: size do: [ :index | segments nextBoundaryAfter: index ] ].
+	self assertReadsGrowWithTheSize: [ :segments :size | size to: 2 by: -1 do: [ :index | segments previousBoundaryBefore: index ] ]
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryNavigationTest >> testReadsOfTraversal [
+
+	self assertReadsGrowWithTheSize: [ :segments :size | segments do: [ :each |  ] ].
+	self assertReadsGrowWithTheSize: [ :segments :size | segments reverseDo: [ :each |  ] ]
+]

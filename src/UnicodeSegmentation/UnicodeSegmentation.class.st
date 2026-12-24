@@ -121,7 +121,7 @@ UnicodeSegmentation >> first: aNumber [
 UnicodeSegmentation >> innerBoundariesDo: aBlock [
 	"Evaluate aBlock with each boundary that is not at an end of the string."
 
-	(UnicodeBoundaryScanner on: string automaton: self automaton) boundariesUpTo: string size do: aBlock
+	self newScanner boundariesUpTo: string size do: aBlock
 ]
 
 { #category : 'accessing' }
@@ -152,6 +152,20 @@ UnicodeSegmentation >> last [
 
 	self reverseDo: [ :each | ^ each ].
 	^ self errorEmptyCollection
+]
+
+{ #category : 'private' }
+UnicodeSegmentation >> newScanner [
+	"Answer what goes forward through my string and finds the boundaries."
+
+	^ UnicodeBoundaryScanner on: string automaton: self automaton
+]
+
+{ #category : 'private' }
+UnicodeSegmentation >> newWindow [
+	"Answer what finds the boundaries near any index of my string."
+
+	^ UnicodeBoundaryWindow on: string automaton: self automaton
 ]
 
 { #category : 'boundaries' }
@@ -253,5 +267,5 @@ UnicodeSegmentation >> string [
 { #category : 'private' }
 UnicodeSegmentation >> window [
 
-	^ window ifNil: [ window := UnicodeBoundaryWindow on: string automaton: self automaton ]
+	^ window ifNil: [ window := self newWindow ]
 ]

@@ -1,2 +1,7 @@
 # Files of the Unicode Consortium, kept byte for byte.
 data/** -text linguist-vendored
+
+# A Pharo image on Windows writes other line ends.
+*.st text eol=lf
+*.sh text eol=lf
+*.java text eol=lf

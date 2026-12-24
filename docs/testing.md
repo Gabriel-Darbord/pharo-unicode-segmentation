@@ -1,6 +1,7 @@
 # Tests
 
-Load the group `Tests` and run the package `UnicodeSegmentation-Tests`:
+Load the group `Tests` and run the packages `UnicodeSegmentation-Tests` and
+`UnicodeSegmentation-DictionaryTests`:
 
 ```smalltalk
 Metacello new
@@ -39,6 +40,14 @@ string, and all ways to find a boundary agree. The tests of the reading count
 the characters that are read, so that a text cannot take a time that grows with
 the square of its length. The tests of the examples run the code of the class
 comments, of the README and of these pages.
+
+## Dictionaries
+
+The tests of `UnicodeSegmentation-DictionaryTests` count the words of each
+dictionary and look up all of them, run the cases of the test file of ICU, and
+compare fixed texts with the answers of ICU4J. They also count the characters
+that are read in long runs. [Words of Thai, Lao and Khmer](dictionaries.md) has
+the comparison with ICU4J itself, and how to repeat it.
 
 ## Other implementations
 

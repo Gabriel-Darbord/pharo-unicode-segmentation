@@ -31,6 +31,13 @@ three make one emoji on the screen, so they are one grapheme.
 ('A well-known fact' unicodeLines wrapTo: 7 measuredBy: [ :line | line size ]) asArray. "#('A well-' 'known' 'fact')"
 ```
 
+With an optional dictionary, it also finds the words of Thai, Lao and Khmer
+text, which has no space between them:
+
+```smalltalk
+(UnicodeDictionaryWords on: 'ภาษาไทยง่าย') words. "#('ภาษา' 'ไทย' 'ง่าย')"
+```
+
 ## Load
 
 ```smalltalk
@@ -44,11 +51,15 @@ This adds four methods to `String`, all with names that begin with `unicode`.
 To leave them out, load the group `Core` and write
 `UnicodeGraphemes on: aString` in place of `aString unicodeGraphemes`.
 
+The dictionaries are not in the default group. For the three languages, load
+`#( 'default' 'Dictionaries' )`. For one, name `Thai`, `Lao` or `Khmer`.
+
 ## What it does not cover
 
-- There is no dictionary. Thai, Lao, Khmer and other scripts without spaces
-  between words are not cut into words, and their lines break only at spaces
-  and at characters such as ZERO WIDTH SPACE.
+- Without the optional dictionaries, Thai, Lao and Khmer text is not cut into
+  words, and its lines break only at spaces and at characters such as ZERO WIDTH
+  SPACE. There is no dictionary for other languages, such as Burmese, Chinese or
+  Japanese.
 - There are no rules for one language or one place. For example, `Mr. Smith`
   has a sentence end after `Mr.`
 - The size of a string and the meaning of its indices do not change: a grapheme
@@ -59,6 +70,8 @@ To leave them out, load the group `Core` and write
 
 - [Using the segments](docs/usage.md): boundaries, moving a cursor, cutting a
   label, wrapping a paragraph
+- [Words of Thai, Lao and Khmer](docs/dictionaries.md): the optional
+  dictionaries, and the comparison with ICU
 - [Rules and limits](docs/rules.md): what each kind follows, and what it leaves
   out
 - [Unicode data](docs/unicode-data.md): the files, the tables, and how to move
@@ -72,4 +85,6 @@ To leave them out, load the group `Core` and write
 
 The code is under the [MIT licence](LICENSE). The files in `data/` and the
 tables made from them are data of Unicode, Inc., under the
-[Unicode License V3](data/LICENSE.txt).
+[Unicode License V3](data/LICENSE.txt). The dictionaries come from ICU 79.1 and
+have [their own notices](data/icu-79.1/LICENSE.txt); the one for Lao has a
+licence of its own.

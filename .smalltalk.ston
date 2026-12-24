@@ -8,6 +8,6 @@ SmalltalkCISpec {
     }
   ],
   #testing : {
-    #packages : [ 'UnicodeSegmentation-Tests' ]
+    #packages : [ 'UnicodeSegmentation-Tests', 'UnicodeSegmentation-DictionaryTests' ]
   }
 }
