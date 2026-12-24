@@ -355,27 +355,23 @@ UnicodeChineseJapaneseDictionary >> isCertainCut: anIndex in: aString [
 ]
 
 { #category : 'private' }
+UnicodeChineseJapaneseDictionary >> isInGap: anIndex in: aString [
+	"Tell whether a gap that starts before this character goes on with it. A boundary of the rules ends a gap."
+
+	| start |
+	(self continuesGapAt: (aString at: anIndex) asInteger) ifFalse: [ ^ false ].
+	start := anIndex - 1.
+	[ start > 0 and: [ ((characters kindOf: (aString at: start) asInteger) bitAnd: 64 + 128) = 128 ] ] whileTrue: [
+		start := start - 1 ].
+	(start > 0 and: [ self startsGapAt: (aString at: start) asInteger ]) ifFalse: [ ^ false ].
+	^ ((UnicodeBoundaryWindow on: aString automaton: self wordContextClass automaton) boundaryBefore: anIndex + 1) <= start
+]
+
+{ #category : 'private' }
 UnicodeChineseJapaneseDictionary >> isPlainAt: anIndex in: aString [
 	"Tell whether the character stays as it is and does not belong to the one before it."
 
 	^ ((characters kindOf: (aString at: anIndex) asInteger) anyMask: 16 + 32) not
-]
-
-{ #category : 'runs' }
-UnicodeChineseJapaneseDictionary >> isRunNormalizedAround: anIndex in: aString [
-	"Tell whether the run that has the character at anIndex has only characters that a normalization does not change. This reads the whole run."
-
-	| index |
-	index := anIndex.
-	[
-		(characters hasMapping: (aString at: index) asInteger) ifTrue: [ ^ false ].
-		index > 1 and: [ (self includes: (aString at: index - 1) asInteger) and: [ self continuesRunAt: index in: aString ] ] ]
-		whileTrue: [ index := index - 1 ].
-	index := anIndex.
-	[ self continuesRunAt: index + 1 in: aString ] whileTrue: [
-			index := index + 1.
-			(characters hasMapping: (aString at: index) asInteger) ifTrue: [ ^ false ] ].
-	^ true
 ]
 
 { #category : 'private' }
@@ -427,6 +423,23 @@ UnicodeChineseJapaneseDictionary >> newWords [
 	list := UnicodeWordCosts readFrom: self class unpackedBytes.
 	list size = self class wordCount ifFalse: [ self error: 'The table does not have all the words' ].
 	^ list
+]
+
+{ #category : 'runs' }
+UnicodeChineseJapaneseDictionary >> runAround: anIndex in: aString [
+	"Answer the interval of the run that has the character at anIndex. This reads the whole run. When a gap is before it, the first characters can be of the gap."
+
+	| first last |
+	first := anIndex.
+	[
+		first > 1 and: [
+			((characters kindOf: (aString at: first - 1) asInteger) anyMask: 1) and: [ self continuesRunAt: first in: aString ] ] ]
+		whileTrue: [ first := first - 1 ].
+	(self isInGap: first in: aString) ifTrue: [
+		[ first < anIndex and: [ self continuesGapAt: (aString at: first) asInteger ] ] whileTrue: [ first := first + 1 ] ].
+	last := anIndex.
+	[ self continuesRunAt: last + 1 in: aString ] whileTrue: [ last := last + 1 ].
+	^ first to: last
 ]
 
 { #category : 'runs' }

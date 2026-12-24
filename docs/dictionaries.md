@@ -296,6 +296,11 @@ reads only what is near it, when a cut near it is certain. In the other language
 the first question about a run reads the run from its start, and the object keeps
 what it finds.
 
+The reading marks of Vietnamese ideographs, U+16FF0 and U+16FF1, are a rare
+exception in Chinese and Japanese. ICU cuts before such a mark only when the
+normalization changes nothing in the whole run. So the first question near one reads
+the whole run, and the object keeps the answer.
+
 ## Where the dictionaries come from
 
 They are the files that ICU 79.1 uses, at the commit

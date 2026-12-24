@@ -121,7 +121,9 @@ class `UnicodeCheapestRun` reads only up to a place that no word goes over. The
 cut there is certain, whatever comes later. In most texts there is one after a few
 characters, so a question about one place reads only what is near it. A text can
 have none, such as the word つま written again and again. Then the first question
-reads the run from its start, as it does in Thai, and the object keeps the answer.
+reads the run from its start, as it does in Thai, and the object keeps the answer. The
+same is true near the rare marks U+16FF0 and U+16FF1, as their cuts depend on the
+whole run.
 
 ```smalltalk
 UnicodeDictionaryBenchmark new growth

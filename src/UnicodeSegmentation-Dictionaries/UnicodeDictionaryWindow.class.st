@@ -9,12 +9,15 @@ window := UnicodeDictionaryWindow on: 'ภาษาไทยง่าย ok' aut
 window boundaryBefore: 7. ""5""
 window boundaryAfter: 5. ""8""
 ```
+
+`reader` is the scanner that I use each time I read backward.
 "
 Class {
 	#name : 'UnicodeDictionaryWindow',
 	#superclass : 'UnicodeBoundaryWindow',
 	#instVars : [
-		'dictionaries'
+		'dictionaries',
+		'reader'
 	],
 	#category : 'UnicodeSegmentation-Dictionaries-Boundaries',
 	#package : 'UnicodeSegmentation-Dictionaries',
@@ -56,8 +59,13 @@ UnicodeDictionaryWindow >> lastResetFrom: first downTo: last [
 
 { #category : 'private' }
 UnicodeDictionaryWindow >> newScanner [
+	"My superclass asks for its own scanner first, and then for one each time it reads backward. It is done with that one before it asks again, so I keep it. What it knows about a long run is then not looked for at each step."
 
-	^ UnicodeDictionaryScanner on: string automaton: automaton dictionaries: dictionaries
+	| new |
+	reader ifNotNil: [ ^ reader ].
+	new := UnicodeDictionaryScanner on: string automaton: automaton dictionaries: dictionaries.
+	scanner ifNotNil: [ reader := new ].
+	^ new
 ]
 
 { #category : 'initialization' }

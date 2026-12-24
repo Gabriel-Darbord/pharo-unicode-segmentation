@@ -26,7 +26,9 @@ My nodes are the places between two characters of the normalized text. The node 
 - `costs` has the lowest cost up to each node, and `reached` is the last node that has one;
 - `links` has the node before each node on the cheapest way, while I look for it. Then I turn these links round, from `node`, the one of the last cut, up to `certain`, the one that every way passes.
 
-`last` is the last character of the string that I know to be of the run, and `isComplete` is true when the run ends there. `isNormalized` tells whether the normalization changes nothing in the whole run. I ask for it only for the rare mark that needs it.
+`last` is the last character of the string that I know to be of the run, and `isComplete` is true when the run ends there.
+
+`isNormalized` tells whether the normalization changes nothing in the whole run. Only the reading marks of Vietnamese ideographs need it, and I must read the whole run to know it. So I keep the answer, and `checked` is the interval of the run that it is about. When I start again at another place of this run, I do not read it again.
 "
 Class {
 	#name : 'UnicodeCheapestRun',
@@ -49,7 +51,8 @@ Class {
 		'certain',
 		'reached',
 		'isAfterKatakana',
-		'lastCut'
+		'lastCut',
+		'checked'
 	],
 	#category : 'UnicodeSegmentation-ChineseJapanese',
 	#package : 'UnicodeSegmentation-ChineseJapanese'
@@ -77,6 +80,15 @@ UnicodeCheapestRun >> addCharacter: codePoint at: anIndex [
 	loaded := loaded + 1.
 	codePoints at: loaded put: codePoint.
 	places at: loaded put: anIndex
+]
+
+{ #category : 'reading' }
+UnicodeCheapestRun >> addCharactersFrom: first [
+	"Add a character that changes, or one with marks. I look at the whole run only when nothing changes here."
+
+	((self isNormalizedFrom: first to: last) and: [ self wasNormalized ])
+		ifTrue: [ first to: last do: [ :index | self addCharacter: (string at: index) asInteger at: index ] ]
+		ifFalse: [ (characters normalize: string from: first to: last) do: [ :each | self addCharacter: each at: first ] ]
 ]
 
 { #category : 'reading' }
@@ -118,6 +130,14 @@ UnicodeCheapestRun >> holds: aNode [
 	[ aNode <= loaded ] whileFalse: [
 			isComplete ifTrue: [ ^ false ].
 			self readCharacter ].
+	^ true
+]
+
+{ #category : 'reading' }
+UnicodeCheapestRun >> isNormalizedFrom: first to: end [
+	"Tell whether the normalization changes none of these characters."
+
+	first to: end do: [ :index | (characters hasMapping: (string at: index) asInteger) ifTrue: [ ^ false ] ].
 	^ true
 ]
 
@@ -208,20 +228,16 @@ UnicodeCheapestRun >> reach: aNode from: anotherNode cost: aCost [
 UnicodeCheapestRun >> readCharacter [
 	"Read the next character of the string, with the marks that belong to it."
 
-	| first codePoint isAlone |
+	| first codePoint |
 	first := last + 1.
 	codePoint := (string at: first) asInteger.
 	last := first.
-	isAlone := true.
 	[
 		isComplete := (dictionary continuesRunAt: last + 1 in: string) not.
-		isComplete not and: [ (characters kindOf: (string at: last + 1) asInteger) anyMask: 32 ] ] whileTrue: [
-			isAlone := false.
-			last := last + 1 ].
-	(isAlone and: [ (characters hasMapping: codePoint) not ]) ifTrue: [ ^ self addCharacter: codePoint at: first ].
-	(isAlone not and: [ self wasNormalized ])
-		ifTrue: [ first to: last do: [ :index | self addCharacter: (string at: index) asInteger at: index ] ]
-		ifFalse: [ (characters normalize: string from: first to: last) do: [ :each | self addCharacter: each at: first ] ]
+		isComplete not and: [ (characters kindOf: (string at: last + 1) asInteger) anyMask: 32 ] ] whileTrue: [ last := last + 1 ].
+	(first = last and: [ (characters hasMapping: codePoint) not ])
+		ifTrue: [ self addCharacter: codePoint at: first ]
+		ifFalse: [ self addCharactersFrom: first ]
 ]
 
 { #category : 'initialization' }
@@ -262,7 +278,6 @@ UnicodeCheapestRun >> startAt: anIndex with: aDictionary [
 	last := anIndex - 1.
 	lastCut := anIndex.
 	isComplete := false.
-	isNormalized := nil.
 	isAfterKatakana := false.
 	loaded := 0.
 	certain := 1.
@@ -280,7 +295,10 @@ UnicodeCheapestRun >> takeKatakanaFrom: aNode cost: aCost [
 
 { #category : 'reading' }
 UnicodeCheapestRun >> wasNormalized [
-	"ICU counts the marks one by one when nothing in the run changes, and else as a part of the character before them."
+	"ICU counts the marks one by one when nothing in the run changes, and else as a part of the character before them. I keep the answer when I start again, as I can start at many places of one long run."
 
-	^ isNormalized ifNil: [ isNormalized := dictionary isRunNormalizedAround: last in: string ]
+	(checked isNotNil and: [ last between: checked first and: checked last ]) ifFalse: [
+			checked := dictionary runAround: last in: string.
+			isNormalized := self isNormalizedFrom: checked first to: checked last ].
+	^ isNormalized
 ]

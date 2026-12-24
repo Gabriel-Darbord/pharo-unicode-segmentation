@@ -173,6 +173,49 @@ UnicodeChineseJapaneseWordsTest >> testPunctuation [
 ]
 
 { #category : 'tests' }
+UnicodeChineseJapaneseWordsTest >> testReadingMarks [
+	"ICU cuts before a reading mark of a Vietnamese ideograph when a normalization changes nothing in the run. Else the mark is a part of the ideograph, and the cut goes before both. A halfwidth sign that makes a vowel long changes. But after a Kana repeat mark it is not of the run, unless a boundary of the rules is between them."
+
+	| mark marked |
+	mark := self string: #( 16r16FF0 ).
+	marked := '都' , mark.
+	self
+		assertParts: {
+				'京都'.
+				mark.
+				'に' };
+		assertParts: {
+				'京'.
+				marked.
+				'に'.
+				'㌀' };
+		assertParts: {
+				'ｶﾞ'.
+				'カ'.
+				'に'.
+				'京'.
+				marked.
+				'に' };
+		assertParts: {
+				'〱ｰ京都'.
+				mark.
+				'に' };
+		assertParts: {
+				'、'.
+				'ｰ'.
+				'京'.
+				marked.
+				'に' };
+		assertParts: {
+				'〱'.
+				'、'.
+				'ｰ'.
+				'京'.
+				marked.
+				'に' }
+]
+
+{ #category : 'tests' }
 UnicodeChineseJapaneseWordsTest >> testUnknownCharacters [
 	"A character that no word has is a word."
 
