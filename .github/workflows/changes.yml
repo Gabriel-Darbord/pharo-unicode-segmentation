@@ -24,7 +24,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The list holds the paths no test reads. The README and docs/ are not in
+      # The list holds the paths no job reads. scripts/compare/icu4j is not in
+      # it: the job for Pharo 14 runs it. The README and docs/ are not in
       # it: UnicodeExamplesTest runs their examples. A run with no base to
       # compare with (a new branch) runs the tests. --no-renames lists both
       # sides of a move.
@@ -32,7 +33,7 @@ jobs:
         id: changes
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          UNTESTED: '^(CHANGELOG\.md|LICENSE|scripts/.*|\.gitignore|\.github/dependabot\.yml)$'
+          UNTESTED: '^(CHANGELOG\.md|LICENSE|scripts/[^/]*|scripts/compare/(uniseg|unicode-segmentation)/.*|\.gitignore|\.github/dependabot\.yml)$'
         run: |
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo 'pharo=true' >> "$GITHUB_OUTPUT"

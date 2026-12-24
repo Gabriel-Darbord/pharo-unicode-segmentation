@@ -4,6 +4,8 @@ I know the words of Lao. They come from the file `laodict.txt` of ICU 79.1.
 ```smalltalk
 (UnicodeDictionaryWords on: 'ພາສາລາວ' dictionaries: { UnicodeLaoDictionary default }) asArray. ""#('ພາສາ' 'ລາວ')""
 ```
+
+The list is not under the licence of the code. Copyright (C) 2013, Brian Eugene Wilson and Robert Martin Campbell; copyright (C) 2015, International Business Machines Corporation and others; copyright (C) 2016 and later, Unicode, Inc. and others. The notices are in the file `data/icu-79.1/LICENSE.txt` of the repository.
 "
 Class {
 	#name : 'UnicodeLaoDictionary',

@@ -83,7 +83,9 @@ cursor := graphemes previousBoundaryBefore: 6. "4"
 (graphemes segmentAt: cursor) size. "2"
 ```
 
-For a double click, `unicodeWords intervalAt:` answers what to select.
+For a double click, `unicodeWords intervalAt:` answers what to select. In Thai,
+Lao and Khmer text, `UnicodeDictionaryWords` answers a whole word: see
+[Words of Thai, Lao and Khmer](dictionaries.md).
 
 ## Words without what is between them
 
@@ -138,6 +140,9 @@ part ]`.
 - The block must answer at least as much for a longer part as for a shorter one
   that begins at the same place. It is called several times for each line, not
   once for each character.
+
+`UnicodeDictionaryLines` wraps in the same way, and also breaks between
+[the words of Thai, Lao and Khmer](dictionaries.md).
 
 `wrapIntervalsTo:measuredBy:` answers the intervals of the lines in the text
 instead of copies.

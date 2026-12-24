@@ -3,7 +3,8 @@ name: CI
 # Every push to main and every pull request runs this workflow, so its gate
 # always reports. changes.yml tells whether the tests read what the change
 # touches; when they do not, they are skipped. The tests include the official
-# files of Unicode. The jobs no merge waits for run in optional.yml.
+# files of Unicode. The job for Pharo 14 also compares the dictionaries with
+# ICU4J. The jobs no merge waits for run in optional.yml.
 
 on:
   push:
@@ -38,6 +39,19 @@ jobs:
         timeout-minutes: 15
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The other versions of Pharo compare the stored answers of ICU4J, in the
+      # tests. smalltalkCI leaves the image with the tests loaded, and exports
+      # the two variables.
+      - if: matrix.smalltalk == 'Pharo64-14'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Compare the dictionaries with ICU4J
+        if: matrix.smalltalk == 'Pharo64-14'
+        run: scripts/compare/icu4j/with-pharo.sh "$SMALLTALK_CI_VM" "$SMALLTALK_CI_IMAGE"
+        timeout-minutes: 15
 
   # The one check to require: it passes when every job above passed, or was
   # skipped because the change touches nothing it reads. A skipped matrix job

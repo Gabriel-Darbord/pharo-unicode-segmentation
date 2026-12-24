@@ -6,6 +6,8 @@ I know the words of Khmer. They come from the file `khmerdict.txt` of ICU 79.1.
 ```
 
 Some words of the file have a joiner or a sign that is not one of my characters. They are in my table, as they are in the file, but no text can match them: such a character ends a run.
+
+The list is not under the licence of the code. Copyright (C) 2016 and later, Unicode, Inc. and others; copyright (C) 2011-2015, International Business Machines Corporation and others. The notices are in the file `data/icu-79.1/LICENSE.txt` of the repository.
 "
 Class {
 	#name : 'UnicodeKhmerDictionary',

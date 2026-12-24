@@ -348,17 +348,17 @@ UnicodeDictionaryComparison >> write: aString locale: aLocale on: aStream [
 ]
 
 { #category : 'writing' }
-UnicodeDictionaryComparison >> write: texts on: aStream [
+UnicodeDictionaryComparison >> write: associations on: aStream [
 
-	texts do: [ :each | self write: each value locale: each key on: aStream ]
+	associations do: [ :each | self write: each value locale: each key on: aStream ]
 ]
 
 { #category : 'writing' }
-UnicodeDictionaryComparison >> write: texts to: aFileReference [
-	"Each text has its locale as key."
+UnicodeDictionaryComparison >> write: associations to: aFileReference [
+	"The value of each association is a text, and the key is its locale."
 
 	aFileReference ensureDelete.
-	aFileReference writeStreamDo: [ :stream | self write: texts on: stream ]
+	aFileReference writeStreamDo: [ :stream | self write: associations on: stream ]
 ]
 
 { #category : 'writing' }

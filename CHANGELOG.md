@@ -9,5 +9,8 @@
 - Boundaries from any index, in both directions.
 - A string cut to a number of graphemes, with an ellipsis.
 - A text wrapped to a width that a block measures.
+- Words and line breaks of Thai, Lao and Khmer, with the dictionaries of ICU
+  79.1. They are in optional groups: `Thai`, `Lao`, `Khmer`, and `Dictionaries`
+  for the three. The default words and lines do not change.
 - A generator that makes the tables from the files of the Unicode Character
   Database.

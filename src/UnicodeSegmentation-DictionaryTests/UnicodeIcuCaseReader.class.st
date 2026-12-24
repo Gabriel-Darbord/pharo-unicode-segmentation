@@ -30,11 +30,13 @@ UnicodeIcuCaseReader >> add: aCharacter to: characters [
 
 	| low high |
 	low := aCharacter codePoint.
-	(low between: 16rDC00 and: 16rDFFF) ifTrue: [
-			(characters isNotEmpty and: [ (high := characters last codePoint) between: 16rD800 and: 16rDBFF ]) ifTrue: [
-					characters removeLast.
-					^ characters add: ((high - 16rD800 bitShift: 10) + (low - 16rDC00) + 16r10000) asCharacter ] ].
-	^ characters add: aCharacter
+	high := characters ifEmpty: [ 0 ] ifNotEmpty: [ characters last codePoint ].
+	((low between: 16rDC00 and: 16rDFFF) and: [ high between: 16rD800 and: 16rDBFF ])
+		ifTrue: [
+				characters
+					removeLast;
+					add: ((high - 16rD800 bitShift: 10) + (low - 16rDC00) + 16r10000) asCharacter ]
+		ifFalse: [ characters add: aCharacter ]
 ]
 
 { #category : 'private' }

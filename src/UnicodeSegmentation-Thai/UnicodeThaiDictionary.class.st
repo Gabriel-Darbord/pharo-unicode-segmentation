@@ -7,6 +7,8 @@ UnicodeThaiDictionary default words includes: 'สวัสดี'. ""true""
 ```
 
 PAIYANNOI shortens a word and MAIYAMOK repeats it, so both stay with the word before them.
+
+The list is not under the licence of the code. Copyright (C) 2016 and later, Unicode, Inc. and others; copyright (C) 2006-2015, International Business Machines Corporation, Apple Inc., and others. The notices are in the file `data/icu-79.1/LICENSE.txt` of the repository.
 "
 Class {
 	#name : 'UnicodeThaiDictionary',
