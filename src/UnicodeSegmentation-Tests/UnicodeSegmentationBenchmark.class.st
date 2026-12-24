@@ -54,6 +54,12 @@ UnicodeSegmentationBenchmark >> initialize [
 ]
 
 { #category : 'accessing' }
+UnicodeSegmentationBenchmark >> kinds [
+
+	^ UnicodeSegmentation subclasses
+]
+
+{ #category : 'accessing' }
 UnicodeSegmentationBenchmark >> length: aNumber [
 	"The number of characters of each text."
 
@@ -82,7 +88,7 @@ UnicodeSegmentationBenchmark >> report [
 				  cr;
 				  nextPutAll: '|---|---|--:|--:|--:|';
 				  cr.
-			  self texts do: [ :text | UnicodeSegmentation subclasses do: [ :kind | self reportOn: text with: kind to: stream ] ] ]
+			  self texts do: [ :text | self kinds do: [ :kind | self reportOn: text with: kind to: stream ] ] ]
 ]
 
 { #category : 'reporting' }
