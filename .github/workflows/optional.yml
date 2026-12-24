@@ -1,7 +1,8 @@
 name: Optional CI
 
 # The jobs no merge waits for: Pharo 15, the development version, which can
-# break from upstream. They run on the same changes as CI and show on the pull
+# break from upstream, and the comparison on real text, which needs Wikipedia
+# and other sites. They run on the same changes as CI and show on the pull
 # request, but a failure fails neither this run nor a merge.
 
 on:
@@ -38,3 +39,35 @@ jobs:
         timeout-minutes: 15
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  real-text:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    name: Real text
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: Pharo64-14
+      # It leaves the image with the tests loaded, and exports the two variables
+      # that the last step reads.
+      - run: smalltalkci -s Pharo64-14
+        shell: bash
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # Wikipedia is asked once for each article, and not again in each run.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: scripts/compare/corpora/files
+          key: corpora-${{ hashFiles('scripts/compare/corpora/fetch.sh', 'scripts/compare/corpora/wikipedia.txt', 'scripts/compare/corpora/SHA256SUMS') }}
+      - name: Compare the dictionaries with ICU4J on real text
+        run: scripts/compare/corpora/with-pharo.sh "$SMALLTALK_CI_VM" "$SMALLTALK_CI_IMAGE"
+        timeout-minutes: 15

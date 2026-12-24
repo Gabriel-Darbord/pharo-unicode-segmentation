@@ -56,27 +56,39 @@ UnicodeSegmentationBenchmark new report
 ### Dictionaries
 
 These are the times of `UnicodeDictionaryWords` and `UnicodeDictionaryLines`,
-again for 1,000,000 characters and in Pharo 14, but on a slower computer with
-Windows. The rows for ASCII say how the two
-computers compare.
+again for 1,000,000 characters and in Pharo 14, with all the dictionaries. They
+come from a slower computer with Windows, which also ran other programs. The
+rows for ASCII say how the two computers compare.
 
 | Text | Kind | Forward | Backward | Each index |
 |---|---|--:|--:|--:|
-| Thai | Words | 253 | 395 | 580 |
-| Thai | Lines | 256 | 424 | 542 |
-| Lao | Words | 217 | 386 | 554 |
-| Lao | Lines | 241 | 418 | 542 |
-| Khmer | Words | 259 | 401 | 537 |
-| Khmer | Lines | 253 | 443 | 594 |
-| A run that can be read in many ways | Words | 282 | 460 | 565 |
-| A run that can be read in many ways | Lines | 303 | 459 | 603 |
-| A run where no word is known | Words | 340 | 429 | 479 |
-| A run where no word is known | Lines | 330 | 452 | 468 |
-| ASCII | Words | 43 | 174 | 308 |
-| ASCII | Lines | 34 | 100 | 258 |
+| Thai | Words | 399 | 539 | 758 |
+| Thai | Lines | 405 | 576 | 783 |
+| Lao | Words | 323 | 543 | 678 |
+| Lao | Lines | 348 | 571 | 732 |
+| Khmer | Words | 362 | 534 | 683 |
+| Khmer | Lines | 354 | 562 | 737 |
+| Burmese | Words | 312 | 519 | 629 |
+| Burmese | Lines | 369 | 534 | 701 |
+| Chinese | Words | 414 | 805 | 933 |
+| Chinese | Lines | 294 | 680 | 641 |
+| Japanese | Words | 445 | 751 | 901 |
+| Japanese | Lines | 307 | 638 | 682 |
+| A Thai run that can be read in many ways | Words | 430 | 719 | 898 |
+| A Thai run that can be read in many ways | Lines | 489 | 667 | 868 |
+| A Thai run where no word is known | Words | 590 | 740 | 685 |
+| A Thai run where no word is known | Lines | 518 | 715 | 796 |
+| One Japanese sentence, again and again | Words | 369 | 727 | 818 |
+| One Japanese sentence, again and again | Lines | 281 | 871 | 875 |
+| A Japanese run without a certain cut | Words | 625 | 1366 | 1350 |
+| A Japanese run without a certain cut | Lines | 250 | 589 | 550 |
+| Katakana | Words | 373 | 1120 | 1225 |
+| Katakana | Lines | 309 | 740 | 628 |
+| ASCII | Words | 61 | 208 | 352 |
+| ASCII | Lines | 36 | 123 | 315 |
 
-Each text is one paragraph, and the runs have no space. Words that begin alike
-lead to the same places again and again. The run keeps the answers of the
+Each text is one paragraph, and the runs have no space. In Thai, words that begin
+alike lead to the same places again and again. The run keeps the answers of the
 dictionary for these places, so the work for one cut has a limit that does not
 depend on the length of the run. `UnicodeDictionaryNavigationTest` counts the
 characters that are read when the length of these texts doubles, up to more than
@@ -85,6 +97,34 @@ from each index.
 
 ```smalltalk
 UnicodeDictionaryBenchmark new report
+```
+
+When the length doubles, the time doubles too. This is one run of 1,000,000
+characters, then one of 2,000,000, in milliseconds. "One question" asks a new
+object for the word in the middle.
+
+| Text | Characters | One question | Forward | Backward |
+|---|--:|--:|--:|--:|
+| A Thai run that can be read in many ways | 1000000 | 324 | 423 | 572 |
+| A Thai run that can be read in many ways | 2000000 | 611 | 803 | 1192 |
+| A Thai run where no word is known | 1000000 | 636 | 555 | 766 |
+| A Thai run where no word is known | 2000000 | 1365 | 1061 | 1481 |
+| One Japanese sentence, again and again | 999996 | 0 | 328 | 758 |
+| One Japanese sentence, again and again | 1999998 | 0 | 774 | 1561 |
+| A Japanese run without a certain cut | 1000000 | 939 | 615 | 1473 |
+| A Japanese run without a certain cut | 2000000 | 1780 | 1120 | 2746 |
+| Katakana | 1000000 | 443 | 362 | 1205 |
+| Katakana | 2000000 | 966 | 747 | 2332 |
+
+ICU reads a whole run before it gives its first cut. In Chinese and Japanese, the
+class `UnicodeCheapestRun` reads only up to a place that no word goes over. The
+cut there is certain, whatever comes later. In most texts there is one after a few
+characters, so a question about one place reads only what is near it. A text can
+have none, such as the word つま written again and again. Then the first question
+reads the run from its start, as it does in Thai, and the object keeps the answer.
+
+```smalltalk
+UnicodeDictionaryBenchmark new growth
 ```
 
 ### Why a question about the previous boundary is fast
@@ -132,9 +172,11 @@ sizes are in bytes, and the times are those of the computer with Windows.
 
 | File | Words | Packed | Table | To make the table, in milliseconds | To look at one place, in nanoseconds |
 |---|--:|--:|--:|--:|--:|
-| `thaidict.txt` | 26383 | 125504 | 152072 | 20 | 758 |
-| `laodict.txt` | 30550 | 159176 | 195600 | 21 | 523 |
-| `khmerdict.txt` | 81028 | 449568 | 523488 | 64 | 900 |
+| `thaidict.txt` | 26383 | 125504 | 152072 | 12 | 416 |
+| `laodict.txt` | 30550 | 159176 | 195600 | 16 | 392 |
+| `khmerdict.txt` | 81028 | 449568 | 523488 | 47 | 580 |
+| `burmesedict.txt` | 41120 | 240096 | 302416 | 26 | 535 |
+| `cjdict.txt` | 315964 | 1389168 | 2779896 | 160 | 158 |
 
 To look at one place is to find every word that starts there.
 
@@ -150,11 +192,42 @@ that has only the default group:
 
 | Loaded | Growth, in bytes |
 |---|--:|
-| `Thai` | 469672 |
-| `Lao` | 534848 |
-| `Khmer` | 1116336 |
-| `Dictionaries` | 1702160 |
-| `Dictionaries`, with the three tables made | 2441400 |
+| `Thai` | 369920 |
+| `Lao` | 435312 |
+| `Khmer` | 1016536 |
+| `Burmese` | 598232 |
+| `ChineseJapanese` | 3025008 |
+| `ChineseJapanese`, with its tables made | 5993048 |
+| `Dictionaries` | 1604720 |
+| `Dictionaries`, with the three tables made | 2531840 |
+| All five | 5010928 |
+| All five, with all the tables made | 9153872 |
 
 This is more than the packed strings, because the version control of Pharo keeps
 a copy of the source of the methods it loads.
+
+A Pharo 14 image has 67 MB. The dictionary of Chinese and Japanese adds less than
+a tenth of it, so it is in the code as the others are, and no file has to be read
+when a program runs.
+
+### The form of the table with costs
+
+The dictionary of Chinese and Japanese has 315,964 words, and a cost for each. We
+measured three forms of its table in Pharo 14, with the same 663,990 characters
+of real text. All three gave the same cuts.
+
+| Form | Compressed, in bytes | In memory, in bytes | To load, in milliseconds | For each character, in nanoseconds |
+|---|--:|--:|--:|--:|
+| A tree in the order of its depth | 1033025 | 2779904 | 114 to 149 | 130 |
+| A double-array tree | 1849374 | 10117304 | 564 to 608 | 87 |
+| Sorted words, each without what it shares with the one before | 1052325 | 3597000 | 123 to 130 | 304 |
+
+`UnicodeWordCosts` has the first form: it is the smallest one, and the fastest to
+load. The double-array tree looks up a character faster, but it needs more than
+three times the memory. Only 40 % of its places were used. With all of them used,
+it would still need 4 MB.
+
+The present dictionaries of the other languages have a fourth form, a graph where
+words also share their ends. With costs, words can share very few ends: the graph
+had 113,071 nodes and 384,234 entries. It also gives 8 bits to a character, which
+is not enough here. So it had no advantage.

@@ -9,7 +9,7 @@ run nextCut. ""5""
 run nextCut. ""nil""
 ```
 
-I work as the break engines of ICU 79.1 for Thai, Lao and Khmer do, and I find the same cuts:
+I work as the break engines of ICU 79.1 for Thai, Lao, Khmer and Burmese do, and I find the same cuts:
 
 1. At each position I take the words of the dictionary that start there. When there are several, I prefer the longest one after which two more words follow, or one that ends the run. Without any, I take the shortest one after which one word follows, or else the longest.
 2. After no word, or a word of one or two characters, I look at what follows. When it is not the start of a known word, I add characters up to the next place where a known word starts.

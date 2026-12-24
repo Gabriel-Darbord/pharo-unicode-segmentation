@@ -24,8 +24,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The list holds the paths no job reads. scripts/compare/icu4j is not in
-      # it: the job for Pharo 14 runs it. The README and docs/ are not in
+      # The list holds the paths no job reads. scripts/compare/icu4j and
+      # scripts/compare/corpora are not in it: jobs run them. The README and docs/ are not in
       # it: UnicodeExamplesTest runs their examples. A run with no base to
       # compare with (a new branch) runs the tests. --no-renames lists both
       # sides of a move.

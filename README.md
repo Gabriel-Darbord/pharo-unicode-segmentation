@@ -31,11 +31,12 @@ three make one emoji on the screen, so they are one grapheme.
 ('A well-known fact' unicodeLines wrapTo: 7 measuredBy: [ :line | line size ]) asArray. "#('A well-' 'known' 'fact')"
 ```
 
-With an optional dictionary, it also finds the words of Thai, Lao and Khmer
-text, which has no space between them:
+With an optional dictionary, it also finds the words of Thai, Lao, Khmer,
+Burmese, Chinese and Japanese text, which has no space between them:
 
 ```smalltalk
 (UnicodeDictionaryWords on: 'ภาษาไทยง่าย') words. "#('ภาษา' 'ไทย' 'ง่าย')"
+(UnicodeDictionaryWords on: '京都に行く') words. "#('京都' 'に' '行く')"
 ```
 
 ## Load
@@ -51,15 +52,20 @@ This adds four methods to `String`, all with names that begin with `unicode`.
 To leave them out, load the group `Core` and write
 `UnicodeGraphemes on: aString` in place of `aString unicodeGraphemes`.
 
-The dictionaries are not in the default group. For the three languages, load
-`#( 'default' 'Dictionaries' )`. For one, name `Thai`, `Lao` or `Khmer`.
+The dictionaries are not in the default group. Name the languages that you need:
+`Thai`, `Lao`, `Khmer`, `Burmese` and `ChineseJapanese`, as in
+`#( 'default' 'Burmese' 'ChineseJapanese' )`. The group `Dictionaries` has Thai,
+Lao and Khmer. The dictionary of Chinese and Japanese is the largest one: it
+adds 3 MB to an image, and 3 MB more when it is used.
 
 ## What it does not cover
 
-- Without the optional dictionaries, Thai, Lao and Khmer text is not cut into
-  words, and its lines break only at spaces and at characters such as ZERO WIDTH
-  SPACE. There is no dictionary for other languages, such as Burmese, Chinese or
-  Japanese.
+- Without the optional dictionaries, Thai, Lao, Khmer and Burmese text is not
+  cut into words, and its lines break only at spaces and at characters such as
+  ZERO WIDTH SPACE. In Chinese and Japanese text, each character is then a word,
+  except Katakana. There is no dictionary for other languages, such as Tai Lü.
+- A dictionary is a list of words. It is not an analysis of the grammar: it does
+  not say that a word is a verb, and it does not give its basic form.
 - There are no rules for one language or one place. For example, `Mr. Smith`
   has a sentence end after `Mr.`
 - The size of a string and the meaning of its indices do not change: a grapheme
@@ -70,8 +76,8 @@ The dictionaries are not in the default group. For the three languages, load
 
 - [Using the segments](docs/usage.md): boundaries, moving a cursor, cutting a
   label, wrapping a paragraph
-- [Words of Thai, Lao and Khmer](docs/dictionaries.md): the optional
-  dictionaries, and the comparison with ICU
+- [Words from a dictionary](docs/dictionaries.md): Thai, Lao, Khmer, Burmese,
+  Chinese and Japanese, and the comparison with ICU
 - [Rules and limits](docs/rules.md): what each kind follows, and what it leaves
   out
 - [Unicode data](docs/unicode-data.md): the files, the tables, and how to move
@@ -86,5 +92,5 @@ The dictionaries are not in the default group. For the three languages, load
 The code is under the [MIT licence](LICENSE). The files in `data/` and the
 tables made from them are data of Unicode, Inc., under the
 [Unicode License V3](data/LICENSE.txt). The dictionaries come from ICU 79.1 and
-have [their own notices](data/icu-79.1/LICENSE.txt); the one for Lao has a
-licence of its own.
+have [their own notices](data/icu-79.1/LICENSE.txt); the one for Lao, and the
+one for Chinese and Japanese, have licences of their own.
