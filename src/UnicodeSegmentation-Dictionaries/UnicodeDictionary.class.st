@@ -12,16 +12,17 @@ thai includes: $a codePoint. ""false""
 
 `words` is the `UnicodeWordList`. I unpack it the first time that a text needs it. `default` is the instance that all segmentations share, and `reset` forgets it and its tables.
 
-My characters are those of my script that have the class SA in Line_Break. `kinds` has a byte for each code point of the block of 128 at `firstCodePoint`, with a bit for each of `includes:`, `canStartWord:`, `canEndWord:` and `isMark:`.
+My characters are those of my script that have the class SA in Line_Break. They are in the blocks of 128 code points that start at the numbers in `blocks`. `kinds` has a byte for each code point of these blocks, with a bit for each of `includes:`, `canStartWord:`, `canEndWord:` and `isMark:`.
 
-A subclass answers `firstCodePoint`, `startsOfWords`, `neverEndsWords` and `minimumRunSize`. `UnicodeDictionaryGenerator` writes its methods `packed`, `wordCount` and `sourceChecksum`.
+A subclass answers `firstCodePoint`, `startsOfWords`, `neverEndsWords` and `minimumRunSize`, and `blocks` when there are several. `UnicodeDictionaryGenerator` writes its methods `packed`, `wordCount` and `sourceChecksum`.
 "
 Class {
 	#name : 'UnicodeDictionary',
 	#superclass : 'Object',
 	#instVars : [
 		'words',
-		'kinds'
+		'kinds',
+		'blocks'
 	],
 	#classInstVars : [
 		'default'
@@ -32,6 +33,13 @@ Class {
 }
 
 { #category : 'accessing' }
+UnicodeDictionary class >> blocks [
+	"Answer the start of each block of 128 code points that holds characters of the script, the one of firstCodePoint first."
+
+	^ { self firstCodePoint }
+]
+
+{ #category : 'accessing' }
 UnicodeDictionary class >> default [
 	"Answer the instance that every segmentation shares."
 
@@ -40,7 +48,7 @@ UnicodeDictionary class >> default [
 
 { #category : 'accessing' }
 UnicodeDictionary class >> firstCodePoint [
-	"Answer the start of the block of 128 code points that holds the characters of the script."
+	"Answer the start of the first block of 128 code points that holds the characters of the script. The words are made of the characters from there on."
 
 	^ self subclassResponsibility
 ]
@@ -116,7 +124,7 @@ UnicodeDictionary >> canStartWord: codePoint [
 { #category : 'accessing' }
 UnicodeDictionary >> firstCodePoint [
 
-	^ self class firstCodePoint
+	^ blocks min
 ]
 
 { #category : 'characters' }
@@ -126,12 +134,22 @@ UnicodeDictionary >> includes: codePoint [
 	^ self is: codePoint of: 1
 ]
 
+{ #category : 'initialization' }
+UnicodeDictionary >> initialize [
+
+	super initialize.
+	blocks := self class blocks
+]
+
 { #category : 'private' }
 UnicodeDictionary >> is: codePoint of: aKind [
 
-	| index |
-	index := codePoint - self firstCodePoint + 1.
-	^ (index between: 1 and: 128) and: [ (self kinds at: index) anyMask: aKind ]
+	| before |
+	before := 0.
+	blocks do: [ :first |
+			(codePoint between: first and: first + 127) ifTrue: [ ^ (self kinds at: before + codePoint - first + 1) anyMask: aKind ].
+			before := before + 128 ].
+	^ false
 ]
 
 { #category : 'characters' }
@@ -161,7 +179,7 @@ UnicodeDictionary >> kinds [
 { #category : 'accessing' }
 UnicodeDictionary >> lastCodePoint [
 
-	^ self firstCodePoint + 127
+	^ blocks max + 127
 ]
 
 { #category : 'language' }
@@ -184,7 +202,7 @@ UnicodeDictionary >> newKinds [
 	| lineBreaks categories |
 	lineBreaks := UnicodeSegmentationData propertyNamed: #Line_Break.
 	categories := UnicodeSegmentationData propertyNamed: #General_Category.
-	^ (self firstCodePoint to: self lastCodePoint)
+	^ (blocks flatCollect: [ :first | first to: first + 127 ])
 		  collect: [ :codePoint |
 				  (lineBreaks at: codePoint) == #SA
 					  ifTrue: [ self kindOf: codePoint category: (categories at: codePoint) ]
@@ -196,7 +214,7 @@ UnicodeDictionary >> newKinds [
 UnicodeDictionary >> newWords [
 
 	| list |
-	list := UnicodeWordList firstCodePoint: self firstCodePoint bytes: self class unpackedBytes.
+	list := UnicodeWordList firstCodePoint: self class firstCodePoint bytes: self class unpackedBytes.
 	list size = self class wordCount ifFalse: [ self error: 'The table does not have all the words' ].
 	^ list
 ]

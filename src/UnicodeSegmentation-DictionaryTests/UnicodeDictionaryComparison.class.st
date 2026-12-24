@@ -147,12 +147,12 @@ UnicodeDictionaryComparison >> compareLines: lines answers: found [
 	texts := texts + 1.
 	self
 		compare: #words
-		of: (UnicodeDictionaryWords on: string)
+		of: (UnicodeDictionaryWords on: string dictionaries: dictionaries dictionaries)
 		with: found first
 		withoutOthers: found second.
 	self
 		compare: #lines
-		of: (UnicodeDictionaryLines on: string)
+		of: (UnicodeDictionaryLines on: string dictionaries: dictionaries dictionaries)
 		with: found third
 		withoutOthers: found fourth
 ]

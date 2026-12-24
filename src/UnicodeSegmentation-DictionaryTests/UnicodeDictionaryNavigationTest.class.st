@@ -22,6 +22,13 @@ UnicodeDictionaryNavigationTest >> assertReadsGrowWithTheSize: aBlock [
 ]
 
 { #category : 'running' }
+UnicodeDictionaryNavigationTest >> defaultTimeLimit [
+	"Some texts are long, and a machine that runs the tests can be slow."
+
+	^ 2 minutes
+]
+
+{ #category : 'running' }
 UnicodeDictionaryNavigationTest >> forEachParagraph: count do: aBlock [
 	"Evaluate aBlock with as many paragraphs of each language, and each kind of segmentation."
 
@@ -47,7 +54,10 @@ UnicodeDictionaryNavigationTest >> hardTexts [
 		  (String with: 16rEAF asCharacter).
 		  'ខ្មែរ'.
 		  'កខគឃង'.
-		  (String with: 16r17D2 asCharacter) }
+		  (String with: 16r17D2 asCharacter).
+		  'မြန်မာစာ'.
+		  'ၐၑ'.
+		  (String with: 16r1039 asCharacter) }
 ]
 
 { #category : 'running' }
@@ -96,7 +106,8 @@ UnicodeDictionaryNavigationTest >> samples [
 	^ {
 		  UnicodeThaiDictionary.
 		  UnicodeLaoDictionary.
-		  UnicodeKhmerDictionary } collect: [ :each |
+		  UnicodeKhmerDictionary.
+		  UnicodeBurmeseDictionary } collect: [ :each |
 			  (UnicodeDictionarySamples for: each default)
 				  seed: 7;
 				  yourself ]

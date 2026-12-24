@@ -16,7 +16,8 @@ UnicodeDictionaryDataTest >> countsOfWords [
 	^ {
 		  (UnicodeThaiDictionary -> 26383).
 		  (UnicodeLaoDictionary -> 30550).
-		  (UnicodeKhmerDictionary -> 81028) }
+		  (UnicodeKhmerDictionary -> 81028).
+		  (UnicodeBurmeseDictionary -> 41120) }
 ]
 
 { #category : 'running' }
@@ -109,7 +110,7 @@ UnicodeDictionaryDataTest >> testLanguagesAreSeparate [
 	self
 		assertCollection: (self packagesOf: 'default') asSet
 		hasSameElements: #( 'UnicodeSegmentation' 'UnicodeSegmentation-Extensions' ).
-	#( 'Thai' 'Lao' 'Khmer' ) do: [ :language |
+	#( 'Thai' 'Lao' 'Khmer' 'Burmese' ) do: [ :language |
 			self assertCollection: (self packagesOf: language) asSet hasSameElements: {
 					'UnicodeSegmentation'.
 					'UnicodeSegmentation-Dictionaries'.

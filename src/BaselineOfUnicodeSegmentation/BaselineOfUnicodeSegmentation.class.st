@@ -3,8 +3,8 @@ I load the packages of UnicodeSegmentation. None of them needs another project.
 
 - `Core`: the segmentation, without any method added to a class of Pharo;
 - `Extensions`: Core, and some methods on `String` that open it;
-- `Thai`, `Lao`, `Khmer`: Core, the segmentation with dictionaries, and the dictionary of the language;
-- `Dictionaries`: the three languages;
+- `Thai`, `Lao`, `Khmer`, `Burmese`: Core, the segmentation with dictionaries, and the dictionary of the language;
+- `Dictionaries`: Thai, Lao and Khmer;
 - `Generator`: Core, and the reader of the files of the Unicode Character Database that writes the tables of Core;
 - `DictionaryGenerator`: Dictionaries, and the reader of the word lists of ICU that writes their tables;
 - `Tests`: all of it, and the tests;
@@ -34,7 +34,8 @@ BaselineOfUnicodeSegmentation >> baseline: spec [
 				package: 'UnicodeSegmentation-Extensions' with: [ spec requires: #( 'UnicodeSegmentation' ) ];
 				package: 'UnicodeSegmentation-Generator' with: [ spec requires: #( 'UnicodeSegmentation' ) ];
 				package: 'UnicodeSegmentation-Dictionaries' with: [ spec requires: #( 'UnicodeSegmentation' ) ].
-			#( 'UnicodeSegmentation-Thai' 'UnicodeSegmentation-Lao' 'UnicodeSegmentation-Khmer' ) do: [ :language |
+			#( 'UnicodeSegmentation-Thai' 'UnicodeSegmentation-Lao' 'UnicodeSegmentation-Khmer' 'UnicodeSegmentation-Burmese' ) do: [
+					:language |
 					spec package: language with: [
 							spec
 								requires: #( 'UnicodeSegmentation-Dictionaries' );
@@ -45,13 +46,14 @@ BaselineOfUnicodeSegmentation >> baseline: spec [
 				with: [ spec requires: #( 'UnicodeSegmentation-Extensions' 'UnicodeSegmentation-Generator' ) ];
 				package: 'UnicodeSegmentation-DictionaryTests'
 				with: [ spec requires: #( 'UnicodeSegmentation-Tests' 'UnicodeSegmentation-DictionaryGenerator'
-						   'Dictionaries' ) ].
+						   'Dictionaries' 'Burmese' ) ].
 			spec
 				group: 'Core' with: #( 'UnicodeSegmentation' );
 				group: 'Extensions' with: #( 'UnicodeSegmentation-Extensions' );
 				group: 'Thai' with: #( 'UnicodeSegmentation-Thai' );
 				group: 'Lao' with: #( 'UnicodeSegmentation-Lao' );
 				group: 'Khmer' with: #( 'UnicodeSegmentation-Khmer' );
+				group: 'Burmese' with: #( 'UnicodeSegmentation-Burmese' );
 				group: 'Dictionaries' with: #( 'Thai' 'Lao' 'Khmer' );
 				group: 'Generator' with: #( 'UnicodeSegmentation-Generator' );
 				group: 'DictionaryGenerator' with: #( 'UnicodeSegmentation-DictionaryGenerator' 'Dictionaries' );

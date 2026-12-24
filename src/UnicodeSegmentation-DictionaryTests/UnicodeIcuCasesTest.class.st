@@ -20,12 +20,10 @@ UnicodeIcuCasesTest >> reasonFor: aCase [
 	"Answer why the case does not apply, from its locale and its characters only, or nil."
 
 	aCase string ifEmpty: [ ^ 'An empty text has a boundary in ICU' ].
-	aCase kind == #line ifTrue: [ (aCase locale = 'ja' or: [ aCase locale includes: $@ ]) ifTrue: [ ^ 'Line rules of the locale' ] ].
-	(aCase kind == #word and: [ aCase locale = 'en_US_POSIX' ]) ifTrue: [ ^ 'Word rules of the locale' ].
+	aCase kind == #line ifTrue: [ ^ (aCase locale = 'ja' or: [ aCase locale includes: $@ ]) ifTrue: [ 'Line rules of the locale' ] ].
+	aCase locale = 'en_US_POSIX' ifTrue: [ ^ 'Word rules of the locale' ].
 	UnicodeDictionaryComparison new causes keysAndValuesDo: [ :name :intervals |
-			(name beginsWith: 'Burmese') | (aCase kind == #word) ifTrue: [
-				(aCase string anySatisfy: [ :each | intervals anySatisfy: [ :interval | interval includes: each asInteger ] ]) ifTrue: [
-					^ name ] ] ].
+		(aCase string anySatisfy: [ :each | intervals anySatisfy: [ :interval | interval includes: each asInteger ] ]) ifTrue: [ ^ name ] ].
 	^ nil
 ]
 
@@ -46,7 +44,7 @@ UnicodeIcuCasesTest >> testEveryCase [
 	self assert: (reasons occurrencesOf: 'An empty text has a boundary in ICU') equals: 1.
 	self assert: (reasons occurrencesOf: 'Line rules of the locale') equals: 46.
 	self assert: (reasons occurrencesOf: 'Word rules of the locale') equals: 2.
-	self assert: (reasons occurrencesOf: 'Burmese dictionary of ICU') equals: 5.
+	self assert: (reasons occurrencesOf: 'Burmese dictionary of ICU') equals: 0.
 	self
 		assert: (reasons occurrencesOf: 'Chinese and Japanese dictionary of ICU, and its rules for these scripts and Korean')
 		equals: 34

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Downloads the files of ICU 79.1 that this repository keeps in data/icu-79.1/:
-# the word lists for Thai, Lao and Khmer, the test cases, and the licence. Then
-# it checks them against data/icu-79.1/SHA256SUMS.
+# the word lists for Thai, Lao, Khmer and Burmese, the one with costs for Chinese
+# and Japanese, the test cases, and the licence. Then it checks them against data/icu-79.1/SHA256SUMS.
 #
 #   scripts/fetch-dictionaries.sh
 set -eu
@@ -18,5 +18,7 @@ fetch LICENSE.txt LICENSE
 fetch thaidict.txt icu4c/source/data/brkitr/dictionaries/thaidict.txt
 fetch laodict.txt icu4c/source/data/brkitr/dictionaries/laodict.txt
 fetch khmerdict.txt icu4c/source/data/brkitr/dictionaries/khmerdict.txt
+fetch burmesedict.txt icu4c/source/data/brkitr/dictionaries/burmesedict.txt
+fetch cjdict.txt icu4c/source/data/brkitr/dictionaries/cjdict.txt
 fetch rbbitst.txt icu4c/source/test/testdata/rbbitst.txt
 sha256sum --check SHA256SUMS

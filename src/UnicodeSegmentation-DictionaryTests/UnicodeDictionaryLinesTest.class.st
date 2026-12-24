@@ -32,6 +32,16 @@ UnicodeDictionaryLinesTest >> testBreaksBetweenWords [
 ]
 
 { #category : 'tests' }
+UnicodeDictionaryLinesTest >> testBurmese [
+
+	self
+		assertParts: #( 'မြန်မာ' 'စာ ' 'ok' );
+		assertParts: #( 'မြန်မာ' 'စာ။ ' 'မြန်မာ' );
+		assertParts: #( 'မြန်မာ' 'စာabcမြန်မာ' 'စာ' ).
+	self assert: (self wrap: 'မြန်မာစာ ok' to: 7) equals: #( 'မြန်မာ' 'စာ ok' )
+]
+
+{ #category : 'tests' }
 UnicodeDictionaryLinesTest >> testDefaultLinesAreUnchanged [
 	"Without a dictionary the text is one word, which is cut anywhere when it is too wide."
 

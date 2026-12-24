@@ -1,7 +1,10 @@
 import com.ibm.icu.lang.UCharacter;
+import com.ibm.icu.lang.UProperty;
+import com.ibm.icu.lang.UScript;
 import com.ibm.icu.text.BreakIterator;
 import com.ibm.icu.text.RuleBasedBreakIterator;
 import com.ibm.icu.util.BytesTrie;
+import com.ibm.icu.util.CharsTrie;
 import com.ibm.icu.util.ULocale;
 import com.ibm.icu.util.VersionInfo;
 import java.io.BufferedReader;
@@ -9,15 +12,20 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.CharacterIterator;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
@@ -28,6 +36,7 @@ import java.util.TreeSet;
  *   java -cp icu4j-79.1.jar Compare.java --check
  *   java -cp icu4j-79.1.jar Compare.java --dictionaries data/icu-79.1
  *   java -cp icu4j-79.1.jar Compare.java &lt; strings.txt &gt; answers.txt
+ *   java -cp icu4j-79.1.jar Compare.java --as-found &lt; strings.txt &gt; answers.txt
  * </pre>
  *
  * A line of strings.txt has a letter and the code points of a string in
@@ -39,19 +48,35 @@ import java.util.TreeSet;
  *
  * The answer has the indices of the boundaries after the first. They count code
  * points from 1, as Pharo does, and not the UTF-16 units of Java.
+ *
+ * ICU4J makes an engine when a text first needs it, and asks the engine for
+ * characters without a dictionary before all others. So its answer about a text
+ * depends on the texts before it. orderEngines makes every engine first, and
+ * puts that one last, where ICU4C has it. --as-found leaves them alone.
+ *
+ * At the end, the standard error says which engine has cut how many runs.
  */
 public class Compare {
 
-    static final String[] LOCALES = {"th", "lo", "km"};
-    static final Map<String, String> ENGINES =
-            Map.of("th", "ThaiBreakEngine", "lo", "LaoBreakEngine", "km", "KhmerBreakEngine");
-    static final Map<String, String> SAMPLES =
-            Map.of("th", "ภาษาไทยง่าย", "lo", "ພາສາລາວງ່າຍ", "km", "ភាសាខ្មែរងាយ");
+    static final String[] LOCALES = {"th", "lo", "km", "my", "zh", "ja"};
+    static final Map<String, String> ENGINES = Map.of(
+            "th", "ThaiBreakEngine", "lo", "LaoBreakEngine", "km", "KhmerBreakEngine",
+            "my", "BurmeseBreakEngine", "zh", "CjkBreakEngine", "ja", "CjkBreakEngine");
+    static final Map<String, String> SAMPLES = Map.of(
+            "th", "ภาษาไทยง่าย", "lo", "ພາສາລາວງ່າຍ", "km", "ភាសាខ្មែរងាយ",
+            "my", "မြန်မာစာ", "zh", "中文很容易", "ja", "日本語は簡単です");
+
+    /** The runs that each engine has cut, and the UTF-16 units in them. */
+    static final Map<String, long[]> USED = new TreeMap<>();
 
     public static void main(String[] arguments) throws Exception {
         if (arguments.length == 1 && arguments[0].equals("--check")) check();
         else if (arguments.length == 2 && arguments[0].equals("--dictionaries")) checkDictionaries(Path.of(arguments[1]));
-        else if (arguments.length == 0) answer();
+        else if (arguments.length == 0) {
+            orderEngines();
+            answer();
+            reportEngines();
+        } else if (arguments.length == 1 && arguments[0].equals("--as-found")) answer();
         else throw new IllegalArgumentException("See the comment of this class.");
     }
 
@@ -143,6 +168,80 @@ public class Compare {
         return rules.replace(old, replacement);
     }
 
+    // The engines
+
+    @SuppressWarnings("unchecked")
+    static Collection<Object> engines() throws ReflectiveOperationException {
+        Field field = RuleBasedBreakIterator.class.getDeclaredField("gAllBreakEngines");
+        field.setAccessible(true);
+        return (Collection<Object>) field.get(null);
+    }
+
+    /**
+     * Makes every engine, with the characters that have none, and counts what
+     * they do. An engine that uses a model stops the program.
+     */
+    static void orderEngines() throws ReflectiveOperationException {
+        BreakIterator words = wordIterator(ULocale.ROOT);
+        for (String sample : SAMPLES.values()) boundaries(words, sample);
+        boundaries(words, "한국어");
+        for (int c = 0; c <= 0x10FFFF; c++) {
+            if (UCharacter.getIntPropertyValue(c, UProperty.LINE_BREAK) == UCharacter.LineBreak.COMPLEX_CONTEXT
+                    || UCharacter.getIntPropertyValue(c, UProperty.WORD_BREAK) == UCharacter.WordBreak.KATAKANA)
+                boundaries(words, Character.toString(c));
+        }
+        Collection<Object> engines = engines();
+        Object unhandled = engines.iterator().next();
+        require(engineName(unhandled).equals("UnhandledBreakEngine"), "the engine without a dictionary first");
+        engines.remove(unhandled);
+        List<Object> ordered = new ArrayList<>(engines);
+        ordered.add(unhandled);
+        engines.clear();
+        for (Object engine : ordered) engines.add(counting(engine));
+        require(engines.size() == 7, "seven engines, not " + engines.size());
+    }
+
+    static String engineName(Object engine) {
+        return engine.getClass().getSimpleName();
+    }
+
+    static Object counting(Object engine) throws ReflectiveOperationException {
+        Class<?> type = Class.forName("com.ibm.icu.impl.breakiter.LanguageBreakEngine");
+        String name = engineName(engine)
+                + (engineName(engine).equals("CjkBreakEngine") && handles(engine, 0xAC00) ? " (Korean)" : "");
+        require(!name.startsWith("LSTM") && !name.startsWith("Ml"), "no engine with a model");
+        return Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (proxy, method, arguments) -> {
+            if (method.getName().equals("findBreaks")) {
+                require(!(Boolean) arguments[4], "no breaking into phrases");
+                CharacterIterator text = (CharacterIterator) arguments[0];
+                int start = text.getIndex();
+                Object answer = call(engine, method, arguments);
+                long[] counts = USED.computeIfAbsent(name, key -> new long[2]);
+                counts[0]++;
+                counts[1] += text.getIndex() - start;
+                return answer;
+            }
+            return call(engine, method, arguments);
+        });
+    }
+
+    static boolean handles(Object engine, int c) throws ReflectiveOperationException {
+        return (Boolean) engine.getClass().getMethod("handles", int.class).invoke(engine, c);
+    }
+
+    static Object call(Object receiver, Method method, Object[] arguments) throws Throwable {
+        try {
+            return method.invoke(receiver, arguments);
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        }
+    }
+
+    static void reportEngines() {
+        USED.forEach((name, counts) ->
+                System.err.println(name + ": " + counts[0] + " runs, " + counts[1] + " UTF-16 units"));
+    }
+
     // The checks
 
     static void check() throws Exception {
@@ -153,6 +252,23 @@ public class Compare {
         checkIndices();
         checkModels();
         for (String locale : LOCALES) checkLocale(new ULocale(locale));
+        checkEngines();
+    }
+
+    /** Which engine takes the text of which language, and that their order changes nothing in a new process. */
+    static void checkEngines() throws Exception {
+        BreakIterator words = wordIterator(ULocale.ROOT);
+        String text = "\u3031ー漢字";
+        String before = boundaries(words, text);
+        orderEngines();
+        require(before.equals(boundaries(words, text)), "the answer of a new process");
+        for (Map.Entry<String, String> sample : SAMPLES.entrySet()) {
+            USED.clear();
+            boundaries(words, sample.getValue());
+            require(USED.keySet().equals(new TreeSet<>(List.of(ENGINES.get(sample.getKey())))),
+                    "one engine for " + sample.getKey() + ", not " + USED.keySet());
+        }
+        System.out.println("Engines: one for each script, in the order of ICU4C");
     }
 
     /** Compares the indices with a known answer, and with the length of the text in UTF-32. */
@@ -176,6 +292,9 @@ public class Compare {
             require(Compare.class.getClassLoader().getResource(path) == null, "no model " + name);
         }
         System.out.println("Models (LSTM): none in the jar");
+        String setting = "com.ibm.icu.impl.breakiter.useMLPhraseBreaking";
+        require(!Boolean.parseBoolean(com.ibm.icu.impl.ICUConfig.get(setting, "false")), "no model for Japanese phrases");
+        System.out.println("Model for Japanese phrases: off");
     }
 
     static void checkLocale(ULocale locale) throws Exception {
@@ -185,15 +304,15 @@ public class Compare {
         require(!boundaries(words, sample).equals(boundaries(wordRulesOnly(words), sample)), "dictionary breaks in " + locale);
         boundaries(lines, sample);
         TreeSet<String> engines = new TreeSet<>();
-        Field field = RuleBasedBreakIterator.class.getDeclaredField("gAllBreakEngines");
-        field.setAccessible(true);
-        for (Object engine : (Iterable<?>) field.get(null)) engines.add(engine.getClass().getSimpleName());
+        for (Object engine : engines()) engines.add(engineName(engine));
         String expected = ENGINES.get(locale.toString());
         require(engines.contains(expected), expected + " among " + engines);
         require(!engines.contains("LSTMBreakEngine"), "no model among " + engines);
         require(words.toString().equals(wordIterator(ULocale.ROOT).toString()), "the word rules of the root locale for " + locale);
-        require(lines.toString().equals(lineIterator(ULocale.ROOT).toString()), "the line rules of the root locale for " + locale);
-        System.out.println("Locale " + locale + ": rules of the root locale, " + expected);
+        // Chinese and Japanese have line rules of their own, which allow more breaks beside small kana and some signs.
+        boolean sameLines = lines.toString().equals(lineIterator(ULocale.ROOT).toString());
+        require(sameLines == !expected.equals("CjkBreakEngine"), "the line rules known for " + locale);
+        System.out.println("Locale " + locale + ": rules of the root locale" + (sameLines ? "" : " for words") + ", " + expected);
     }
 
     /** Gives the dictionaries one private character, as ICU4J takes no empty set. */
@@ -205,7 +324,8 @@ public class Compare {
     /** Compares the dictionaries in the jar with the text files, word by word. */
     static void checkDictionaries(Path directory) throws Exception {
         String[][] dictionaries = {
-            {"Thai", "thaidict.txt", "E00"}, {"Laoo", "laodict.txt", "E80"}, {"Khmr", "khmerdict.txt", "1780"}
+            {"Thai", "thaidict.txt", "E00"}, {"Laoo", "laodict.txt", "E80"}, {"Khmr", "khmerdict.txt", "1780"},
+            {"Mymr", "burmesedict.txt", "1000"}
         };
         for (String[] each : dictionaries) {
             TreeSet<String> expected = new TreeSet<>();
@@ -220,17 +340,37 @@ public class Compare {
             require(expected.equals(wordsInJar(each[0], Integer.parseInt(each[2], 16))), "the words of " + each[1] + " in the jar");
             System.out.println(each[1] + ": " + count + " words, the same as in the jar");
         }
+        TreeMap<String, Integer> costs = new TreeMap<>();
+        for (String line : Files.readAllLines(directory.resolve("cjdict.txt"))) {
+            String entry = line.replace("\uFEFF", "").trim();
+            if (entry.isEmpty() || entry.startsWith("#")) continue;
+            String[] fields = entry.split("\t");
+            require(costs.put(fields[0], Integer.valueOf(fields[1])) == null, "no word twice in cjdict.txt: " + fields[0]);
+        }
+        require(costs.equals(costsInJar()), "the words of cjdict.txt and their costs in the jar");
+        System.out.println("cjdict.txt: " + costs.size() + " words, with the same costs as in the jar");
     }
 
-    static TreeSet<String> wordsInJar(String script, int start) throws Exception {
+    static Object dictionaryInJar(String script) throws Exception {
         Method load = Class.forName("com.ibm.icu.impl.breakiter.DictionaryData")
                 .getDeclaredMethod("loadDictionaryFor", String.class);
         load.setAccessible(true);
         Object matcher = load.invoke(null, script);
         Field field = matcher.getClass().getDeclaredField("characters");
         field.setAccessible(true);
+        return field.get(matcher);
+    }
+
+    static TreeMap<String, Integer> costsInJar() throws Exception {
+        TreeMap<String, Integer> costs = new TreeMap<>();
+        for (CharsTrie.Entry entry : new CharsTrie((CharSequence) dictionaryInJar("Hira"), 0))
+            costs.put(entry.chars.toString(), entry.value);
+        return costs;
+    }
+
+    static TreeSet<String> wordsInJar(String script, int start) throws Exception {
         TreeSet<String> words = new TreeSet<>();
-        for (BytesTrie.Entry entry : new BytesTrie((byte[]) field.get(matcher), 0)) {
+        for (BytesTrie.Entry entry : new BytesTrie((byte[]) dictionaryInJar(script), 0)) {
             StringBuilder word = new StringBuilder();
             for (int i = 0; i < entry.bytesLength(); i++) {
                 int code = entry.byteAt(i) & 0xFF;
