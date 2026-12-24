@@ -1,2 +1,3 @@
 .DS_Store
 /scripts/compare/unicode-segmentation/target/
+/scripts/compare/icu4j/lib/
