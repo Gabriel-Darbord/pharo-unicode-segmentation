@@ -160,3 +160,9 @@ UnicodeDictionarySamples >> textsWithOtherDictionaries [
 	         16r1014 16r103A 16r1019 16r102C 16r1005 16r102C ) #( 16r1005 16r102C 16r1021 16r102F 16r1015 16r103A )
 	      #( 16r1041 16r1042 ) ) collect: [ :each | self textFrom: each ])
 ]
+
+{ #category : 'accessing' }
+UnicodeDictionarySamples >> words [
+
+	^ words
+]

@@ -167,6 +167,13 @@ UnicodeWordList >> size [
 	^ size
 ]
 
+{ #category : 'accessing' }
+UnicodeWordList >> sizeOfTables [
+	"Answer how many bytes I take in the image."
+
+	^ entries sizeInMemory
+]
+
 { #category : 'searching' }
 UnicodeWordList >> sizesIn: aString from: start to: end [
 	"Answer the number of characters of each of my words that is in aString at start and goes no further than end, in ascending order."

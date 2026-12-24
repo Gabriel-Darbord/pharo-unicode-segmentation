@@ -69,6 +69,9 @@ public class Compare {
     /** The runs that each engine has cut, and the UTF-16 units in them. */
     static final Map<String, long[]> USED = new TreeMap<>();
 
+    /** True while the locale of the question asks for phrases, as ja@lw=phrase does. */
+    static boolean phrases;
+
     public static void main(String[] arguments) throws Exception {
         if (arguments.length == 1 && arguments[0].equals("--check")) check();
         else if (arguments.length == 2 && arguments[0].equals("--dictionaries")) checkDictionaries(Path.of(arguments[1]));
@@ -86,6 +89,7 @@ public class Compare {
         try (PrintStream out = new PrintStream(System.out, false, StandardCharsets.US_ASCII)) {
             for (String line; (line = in.readLine()) != null; ) {
                 String[] fields = line.trim().split(" ");
+                phrases = asksForPhrases(fields[0]);
                 StringBuilder text = new StringBuilder();
                 for (int i = 1; i < fields.length; i++) text.appendCodePoint(Integer.parseInt(fields[i], 16));
                 out.print(fields[0].equals("U")
@@ -96,8 +100,16 @@ public class Compare {
         }
     }
 
+    static ULocale localeOf(String kind) {
+        return kind.length() == 1 ? ULocale.ROOT : new ULocale(kind.substring(2));
+    }
+
+    static boolean asksForPhrases(String kind) {
+        return "phrase".equals(localeOf(kind).getKeywordValue("lw"));
+    }
+
     static BreakIterator iteratorFor(String kind) {
-        ULocale locale = kind.length() == 1 ? ULocale.ROOT : new ULocale(kind.substring(2));
+        ULocale locale = localeOf(kind);
         return switch (kind.charAt(0)) {
             case 'W' -> wordIterator(locale);
             case 'L' -> lineIterator(locale);
@@ -212,11 +224,12 @@ public class Compare {
         require(!name.startsWith("LSTM") && !name.startsWith("Ml"), "no engine with a model");
         return Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (proxy, method, arguments) -> {
             if (method.getName().equals("findBreaks")) {
-                require(!(Boolean) arguments[4], "no breaking into phrases");
+                boolean cutsPhrases = (Boolean) arguments[4];
+                require(!cutsPhrases || phrases, "phrases only where the locale asks for them");
                 CharacterIterator text = (CharacterIterator) arguments[0];
                 int start = text.getIndex();
                 Object answer = call(engine, method, arguments);
-                long[] counts = USED.computeIfAbsent(name, key -> new long[2]);
+                long[] counts = USED.computeIfAbsent(cutsPhrases ? name + ", phrases" : name, key -> new long[2]);
                 counts[0]++;
                 counts[1] += text.getIndex() - start;
                 return answer;

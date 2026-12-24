@@ -167,6 +167,13 @@ UnicodeWordCosts >> size [
 	^ size
 ]
 
+{ #category : 'accessing' }
+UnicodeWordCosts >> sizeOfTables [
+	"Answer how many bytes I take in the image."
+
+	^ characters sizeInMemory + links sizeInMemory + roots sizeInMemory
+]
+
 { #category : 'private' }
 UnicodeWordCosts >> wordsFrom: anEntry after: aString do: aBlock [
 

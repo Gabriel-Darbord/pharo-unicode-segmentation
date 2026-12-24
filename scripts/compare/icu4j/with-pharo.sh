@@ -6,9 +6,11 @@
 #
 # It checks ICU4J and the way this comparison uses it, then compares the cases of
 # rbbitst.txt, the fixed texts that the tests of Pharo also compare, and random
-# paragraphs: 10000 for each language, or the number given. It fails when a
-# difference has no explanation. On Windows, run it from Git Bash with
-# PharoConsole.exe. run.sh says which Java it needs.
+# paragraphs: 10000 for each language, or the number given. It does so twice:
+# with the dictionaries of Thai, Lao and Khmer alone, where it fails when a
+# difference has no explanation, and with those of all the languages of ICU,
+# where it fails when there is any difference. On Windows, run it from Git Bash
+# with PharoConsole.exe. run.sh says which Java it needs.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -27,35 +29,49 @@ files=$(native "$work")
 "$here/run.sh" --check
 "$here/run.sh" --dictionaries "$(native "$root/data/icu-79.1")"
 
-pharo "| comparison directory |
+pharo "| comparison all directory |
 comparison := UnicodeDictionaryComparison new.
+all := UnicodeExactComparison new.
 directory := '$files' asFileReference.
 comparison writeCasesTo: directory / 'cases.txt'.
 comparison writeFixedTextsTo: directory / 'fixed.txt'.
+all writeFixedTextsTo: directory / 'all-fixed.txt'.
 comparison writeParagraphs: $paragraphs to: directory / 'random.txt'.
+all writeParagraphs: $paragraphs to: directory / 'all-random.txt'.
 'Texts written'"
 
-for name in cases fixed random; do
-	"$here/run.sh" < "$work/$name.txt" > "$work/$name-answers.txt"
+for name in cases fixed random all-fixed all-random; do
+	echo "ICU4J, $name:"
+	"$here/run.sh" < "$work/$name.txt" 2>&1 > "$work/$name-answers.txt"
 done
 
-if ! cmp "$work/fixed-answers.txt" "$root/data/icu4j-79.1/answers.txt"; then
-	echo 'data/icu4j-79.1/answers.txt is not what ICU4J answers.' >&2
-	exit 1
-fi
-echo 'data/icu4j-79.1/answers.txt: what ICU4J answers'
+check_stored() {
+	if ! cmp "$work/$1-answers.txt" "$root/data/icu4j-79.1/$2"; then
+		echo "data/icu4j-79.1/$2 is not what ICU4J answers." >&2
+		exit 1
+	fi
+	echo "data/icu4j-79.1/$2: what ICU4J answers"
+}
+check_stored fixed answers.txt
+check_stored all-fixed all-dictionaries.txt
 
 pharo "| directory count |
 directory := '$files' asFileReference.
 count := UnicodeDictionaryComparison new checkCasesWith: directory / 'cases-answers.txt'.
 'rbbitst.txt: ICU4J gives what the {1} cases ask for' format: { count }"
 
-for name in fixed random; do
+compare() {
 	pharo "| directory comparison |
 directory := '$files' asFileReference.
-comparison := UnicodeDictionaryComparison new.
-comparison compare: directory / '$name.txt' with: directory / '$name-answers.txt'.
-Stdio stdout nextPutAll: '$name: ' , comparison report; flush.
+comparison := $1 new.
+comparison compare: directory / '$2.txt' with: directory / '$2-answers.txt'.
+Stdio stdout nextPutAll: '$2: ' , comparison report; flush.
 comparison check.
-'$name: every difference is explained'"
+'$2: $3'"
+}
+for name in fixed random; do
+	compare UnicodeDictionaryComparison "$name" 'every difference is explained'
+done
+for name in all-fixed all-random; do
+	compare UnicodeExactComparison "$name" 'no difference'
 done
