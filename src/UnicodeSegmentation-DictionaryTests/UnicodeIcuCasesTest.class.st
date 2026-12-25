@@ -17,16 +17,29 @@ UnicodeIcuCasesTest >> cases [
 
 { #category : 'running' }
 UnicodeIcuCasesTest >> reasonFor: aCase [
-	"Answer why the case does not apply, from its locale and its characters only, or nil."
+	"Answer why the case does not apply, from its locale only, or nil."
 
 	aCase string ifEmpty: [ ^ 'An empty text has a boundary in ICU' ].
-	aCase kind == #line ifTrue: [ (aCase locale = 'ja' or: [ aCase locale includes: $@ ]) ifTrue: [ ^ 'Line rules of the locale' ] ].
-	(aCase kind == #word and: [ aCase locale = 'en_US_POSIX' ]) ifTrue: [ ^ 'Word rules of the locale' ].
-	UnicodeDictionaryComparison new causes keysAndValuesDo: [ :name :intervals |
-			(name beginsWith: 'Burmese') | (aCase kind == #word) ifTrue: [
-				(aCase string anySatisfy: [ :each | intervals anySatisfy: [ :interval | interval includes: each asInteger ] ]) ifTrue: [
-					^ name ] ] ].
-	^ nil
+	aCase kind == #line ifTrue: [ ^ (aCase locale = 'ja' or: [ aCase locale includes: $@ ]) ifTrue: [ 'Line rules of the locale' ] ].
+	^ aCase locale = 'en_US_POSIX' ifTrue: [ 'Word rules of the locale' ]
+]
+
+{ #category : 'tests' }
+UnicodeIcuCasesTest >> testCasesWithDictionaries [
+	"A case for words with a character of a dictionary has no reason to differ. For lines, the locale can be a reason in Chinese and Japanese only."
+
+	| dictionaries words others |
+	dictionaries := UnicodeDictionarySet loaded.
+	words := self cases select: [ :each |
+		         each kind == #word and: [
+			         each string anySatisfy: [ :character | (dictionaries dictionaryFor: character asInteger) isNotNil ] ] ].
+	dictionaries := dictionaries forLines.
+	others := self cases select: [ :each |
+		          each kind == #line and: [
+			          each string anySatisfy: [ :character | (dictionaries dictionaryFor: character asInteger) isNotNil ] ] ].
+	self assert: words size equals: 70.
+	self assert: others size equals: 28.
+	words , others do: [ :each | self assert: each string -> each segmentation boundaries equals: each string -> each boundaries ]
 ]
 
 { #category : 'tests' }
@@ -45,21 +58,5 @@ UnicodeIcuCasesTest >> testEveryCase [
 					reasons add: reason ] ].
 	self assert: (reasons occurrencesOf: 'An empty text has a boundary in ICU') equals: 1.
 	self assert: (reasons occurrencesOf: 'Line rules of the locale') equals: 46.
-	self assert: (reasons occurrencesOf: 'Word rules of the locale') equals: 2.
-	self assert: (reasons occurrencesOf: 'Burmese dictionary of ICU') equals: 5.
-	self
-		assert: (reasons occurrencesOf: 'Chinese and Japanese dictionary of ICU, and its rules for these scripts and Korean')
-		equals: 34
-]
-
-{ #category : 'tests' }
-UnicodeIcuCasesTest >> testThaiLaoAndKhmerCases [
-	"A case with characters of a dictionary of this project has no reason to differ."
-
-	| dictionaries cases |
-	dictionaries := UnicodeDictionarySet loaded.
-	cases := self cases select: [ :each |
-		         each string anySatisfy: [ :character | (dictionaries dictionaryFor: character asInteger) isNotNil ] ].
-	self assert: cases size > 25.
-	cases do: [ :each | self assert: each string -> each segmentation boundaries equals: each string -> each boundaries ]
+	self assert: (reasons occurrencesOf: 'Word rules of the locale') equals: 1
 ]

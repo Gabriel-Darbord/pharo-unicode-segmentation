@@ -1,5 +1,5 @@
 "
-I check where a line of Thai, Lao and Khmer text can end, one rule at a time, and how such a text is wrapped. A test gives the parts that a text must have, and ICU4J 79.1 answers the same parts.
+I check where a line of Thai, Lao, Khmer and Burmese text can end, one rule at a time, and how such a text is wrapped. A test gives the parts that a text must have, and ICU4J 79.1 answers the same parts.
 "
 Class {
 	#name : 'UnicodeDictionaryLinesTest',
@@ -29,6 +29,16 @@ UnicodeDictionaryLinesTest >> testBreaksBetweenWords [
 		assertParts: #( 'ภาษา' 'ไทย' 'ง่าย ' 'ok' );
 		assertParts: #( 'ພາສາ' 'ລາວ' 'ງ່າຍ' );
 		assertParts: #( 'ភាសាខ្មែរ' 'ងាយ' )
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryLinesTest >> testBurmese [
+
+	self
+		assertParts: #( 'မြန်မာ' 'စာ ' 'ok' );
+		assertParts: #( 'မြန်မာ' 'စာ။ ' 'မြန်မာ' );
+		assertParts: #( 'မြန်မာ' 'စာabcမြန်မာ' 'စာ' ).
+	self assert: (self wrap: 'မြန်မာစာ ok' to: 7) equals: #( 'မြန်မာ' 'စာ ok' )
 ]
 
 { #category : 'tests' }

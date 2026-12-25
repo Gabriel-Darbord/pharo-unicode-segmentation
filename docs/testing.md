@@ -44,10 +44,18 @@ comments, of the README and of these pages.
 ## Dictionaries
 
 The tests of `UnicodeSegmentation-DictionaryTests` count the words of each
-dictionary and look up all of them, run the cases of the test file of ICU, and
-compare fixed texts with the answers of ICU4J. They also count the characters
-that are read in long runs. [Words of Thai, Lao and Khmer](dictionaries.md) has
-the comparison with ICU4J itself, and how to repeat it.
+dictionary, look up all of them with their costs, and look for 100,000 strings
+that are not words. They run the cases of the test file of ICU, and compare
+fixed texts with the answers of ICU4J. They also count the characters that are
+read in long runs.
+
+Some tests look for errors that we planted, to know that a check can fail: a
+table that is cut short, a word that is missing, a wrong cost, and an index that
+is wrong after a character outside of the Basic Multilingual Plane.
+
+[Words from a dictionary](dictionaries.md#the-comparison-with-icu4j) has the
+comparison with ICU4J itself, on random text and on real text, and how to repeat
+it.
 
 ## Other implementations
 

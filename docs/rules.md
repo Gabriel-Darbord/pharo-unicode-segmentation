@@ -37,12 +37,14 @@ UnicodeBreakContext resetAutomata
 **Dictionaries.** Thai, Lao, Khmer, Myanmar and some other scripts put no space
 between words. To find their words, or a place to break their lines, a program
 needs a dictionary. The four default kinds have none, and [two optional
-classes](dictionaries.md) have one for Thai, Lao and Khmer. For line breaks, the
+classes](dictionaries.md) have one for Thai, Lao, Khmer, Burmese, Chinese and
+Japanese. For line breaks, the
 default does what UAX #14 asks in that case (rule LB1): it treats these
 characters as letters, and as combining marks those that are marks. So a line
 breaks at spaces, at punctuation, and at ZERO WIDTH SPACE, which a writer can
 put between the words. In Chinese and Japanese, a line can break between most
-characters, but a word boundary there is not the boundary of a real word.
+characters. The default words put a boundary on each side of an ideograph and of
+a Hiragana, so a word there is not a real word.
 
 **Languages.** The rules look at the characters only. They do not know the
 abbreviations of a language, or the strict and loose line breaks of Japanese.

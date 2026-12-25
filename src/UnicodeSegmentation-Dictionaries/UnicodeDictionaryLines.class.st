@@ -1,5 +1,5 @@
 "
-I cut a string where a line can end, as `UnicodeLines` does, and also between the words of Thai, Lao and Khmer text, which I look up in dictionaries.
+I cut a string where a line can end, as `UnicodeLines` does, and also between the words of Thai, Lao, Khmer and Burmese text, which I look up in dictionaries.
 
 ```smalltalk
 (UnicodeDictionaryLines on: 'ภาษาไทยง่าย ok') asArray. ""#('ภาษา' 'ไทย' 'ง่าย ' 'ok')""
@@ -7,6 +7,8 @@ I cut a string where a line can end, as `UnicodeLines` does, and also between th
 ```
 
 The rules are those of UAX #14, in `UnicodeLineContext`. A dictionary only adds breaks inside of a run of characters of its script. What is allowed between such a run and what stands around it, such as a digit, a bracket or a no-break space, is for the rules to say.
+
+The dictionary of Chinese and Japanese changes nothing here: the rules allow a break between almost any two of their characters.
 
 I use the dictionary of each language that is loaded in the image. `on:dictionaries:` takes the ones to use.
 "
@@ -50,5 +52,5 @@ UnicodeDictionaryLines >> newWindow [
 { #category : 'initialization' }
 UnicodeDictionaryLines >> setDictionaries: aDictionarySet [
 
-	dictionaries := aDictionarySet
+	dictionaries := aDictionarySet forLines
 ]

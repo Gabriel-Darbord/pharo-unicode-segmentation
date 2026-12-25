@@ -12,16 +12,19 @@ thai includes: $a codePoint. ""false""
 
 `words` is the `UnicodeWordList`. I unpack it the first time that a text needs it. `default` is the instance that all segmentations share, and `reset` forgets it and its tables.
 
-My characters are those of my script that have the class SA in Line_Break. `kinds` has a byte for each code point of the block of 128 at `firstCodePoint`, with a bit for each of `includes:`, `canStartWord:`, `canEndWord:` and `isMark:`.
+In general my characters are those of my script that have the class SA in Line_Break. They are in the blocks of 128 code points that start at the numbers in `blocks`. `kinds` has a byte for each code point of these blocks, with a bit for each of `includes:`, `canStartWord:`, `canEndWord:` and `isMark:`.
 
-A subclass answers `firstCodePoint`, `startsOfWords`, `neverEndsWords` and `minimumRunSize`. `UnicodeDictionaryGenerator` writes its methods `packed`, `wordCount` and `sourceChecksum`.
+A subclass answers `firstCodePoint`, `startsOfWords`, `neverEndsWords` and `minimumRunSize`, and `blocks` when there are several. One whose words have costs, as `UnicodeChineseJapaneseDictionary`, answers its own `newWords`, `is:of:` and `newRunOn:`.
+
+`UnicodeDictionaryGenerator` writes the methods `packed`, `wordCount` and `sourceChecksum`.
 "
 Class {
 	#name : 'UnicodeDictionary',
 	#superclass : 'Object',
 	#instVars : [
 		'words',
-		'kinds'
+		'kinds',
+		'blocks'
 	],
 	#classInstVars : [
 		'default'
@@ -32,6 +35,13 @@ Class {
 }
 
 { #category : 'accessing' }
+UnicodeDictionary class >> blocks [
+	"Answer the start of each block of 128 code points that holds characters of the script, the one of firstCodePoint first."
+
+	^ { self firstCodePoint }
+]
+
+{ #category : 'accessing' }
 UnicodeDictionary class >> default [
 	"Answer the instance that every segmentation shares."
 
@@ -40,9 +50,16 @@ UnicodeDictionary class >> default [
 
 { #category : 'accessing' }
 UnicodeDictionary class >> firstCodePoint [
-	"Answer the start of the block of 128 code points that holds the characters of the script."
+	"Answer the start of the first block of 128 code points that holds the characters of the script. The words are made of the characters from there on."
 
 	^ self subclassResponsibility
+]
+
+{ #category : 'testing' }
+UnicodeDictionary class >> hasCosts [
+	"Tell whether each word has a cost. Then the words are not a UnicodeWordList, and another generator writes them."
+
+	^ false
 ]
 
 { #category : 'testing' }
@@ -106,6 +123,13 @@ UnicodeDictionary >> canEndWord: codePoint [
 	^ self is: codePoint of: 4
 ]
 
+{ #category : 'runs' }
+UnicodeDictionary >> canStartAfter: anIndex in: aString [
+	"Tell whether a scanner can start after this character of mine, with no need to know what is before it. In general the cuts of a run depend on the whole run."
+
+	^ false
+]
+
 { #category : 'characters' }
 UnicodeDictionary >> canStartWord: codePoint [
 	"Tell whether a word can start with this character, when I look for the end of a part that I do not know."
@@ -113,10 +137,38 @@ UnicodeDictionary >> canStartWord: codePoint [
 	^ self is: codePoint of: 2
 ]
 
+{ #category : 'runs' }
+UnicodeDictionary >> continuesGapAt: codePoint [
+	"Tell whether this character goes on with a gap, which is a part of the text that no dictionary cuts, even when I have some of its characters."
+
+	^ false
+]
+
+{ #category : 'runs' }
+UnicodeDictionary >> continuesRunAt: anIndex in: aString [
+	"Tell whether the character at anIndex is of the same run as the one before it, which is one of mine. Only a dictionary that answers true to canStartAfter:in: needs to know."
+
+	^ false
+]
+
+{ #category : 'testing' }
+UnicodeDictionary >> cutsLines [
+	"Tell whether a line can end between two of my words. It cannot when the rules of UAX #14 decide alone."
+
+	^ true
+]
+
 { #category : 'accessing' }
 UnicodeDictionary >> firstCodePoint [
 
-	^ self class firstCodePoint
+	^ blocks min
+]
+
+{ #category : 'testing' }
+UnicodeDictionary >> hasGaps [
+	"Tell whether startsGapAt: can answer true."
+
+	^ false
 ]
 
 { #category : 'characters' }
@@ -126,12 +178,22 @@ UnicodeDictionary >> includes: codePoint [
 	^ self is: codePoint of: 1
 ]
 
+{ #category : 'initialization' }
+UnicodeDictionary >> initialize [
+
+	super initialize.
+	blocks := self class blocks
+]
+
 { #category : 'private' }
 UnicodeDictionary >> is: codePoint of: aKind [
 
-	| index |
-	index := codePoint - self firstCodePoint + 1.
-	^ (index between: 1 and: 128) and: [ (self kinds at: index) anyMask: aKind ]
+	| before |
+	before := 0.
+	blocks do: [ :first |
+			(codePoint between: first and: first + 127) ifTrue: [ ^ (self kinds at: before + codePoint - first + 1) anyMask: aKind ].
+			before := before + 128 ].
+	^ false
 ]
 
 { #category : 'characters' }
@@ -161,7 +223,7 @@ UnicodeDictionary >> kinds [
 { #category : 'accessing' }
 UnicodeDictionary >> lastCodePoint [
 
-	^ self firstCodePoint + 127
+	^ blocks max + 127
 ]
 
 { #category : 'language' }
@@ -184,7 +246,7 @@ UnicodeDictionary >> newKinds [
 	| lineBreaks categories |
 	lineBreaks := UnicodeSegmentationData propertyNamed: #Line_Break.
 	categories := UnicodeSegmentationData propertyNamed: #General_Category.
-	^ (self firstCodePoint to: self lastCodePoint)
+	^ (blocks flatCollect: [ :first | first to: first + 127 ])
 		  collect: [ :codePoint |
 				  (lineBreaks at: codePoint) == #SA
 					  ifTrue: [ self kindOf: codePoint category: (categories at: codePoint) ]
@@ -192,13 +254,27 @@ UnicodeDictionary >> newKinds [
 		  as: ByteArray
 ]
 
+{ #category : 'runs' }
+UnicodeDictionary >> newRunOn: aString [
+	"Answer what cuts the runs of my characters in this string."
+
+	^ UnicodeDictionaryRun on: aString
+]
+
 { #category : 'private' }
 UnicodeDictionary >> newWords [
 
 	| list |
-	list := UnicodeWordList firstCodePoint: self firstCodePoint bytes: self class unpackedBytes.
+	list := UnicodeWordList firstCodePoint: self class firstCodePoint bytes: self class unpackedBytes.
 	list size = self class wordCount ifFalse: [ self error: 'The table does not have all the words' ].
 	^ list
+]
+
+{ #category : 'runs' }
+UnicodeDictionary >> startsGapAt: codePoint [
+	"Tell whether this character starts a gap."
+
+	^ false
 ]
 
 { #category : 'language' }
@@ -213,6 +289,13 @@ UnicodeDictionary >> suffixSizeIn: aString at: anIndex [
 	"Answer how many characters at anIndex stay with the word that ends before it. No word of mine starts there."
 
 	^ 0
+]
+
+{ #category : 'accessing' }
+UnicodeDictionary >> wordContextClass [
+	"Answer the rules for words that go with me."
+
+	^ UnicodeDictionaryWordContext
 ]
 
 { #category : 'accessing' }

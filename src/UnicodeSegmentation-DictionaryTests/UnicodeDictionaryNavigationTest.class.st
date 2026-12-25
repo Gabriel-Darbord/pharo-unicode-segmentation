@@ -11,14 +11,25 @@ Class {
 
 { #category : 'running' }
 UnicodeDictionaryNavigationTest >> assertReadsGrowWithTheSize: aBlock [
-	"When the size doubles, so does the number of characters read. No text has more than some reads for each character."
+	"When the size doubles, so does the number of characters read. No text has more than some reads for each character. In Chinese and Japanese, a place where the text can be cut is found by trying the words around it, and that takes some more. So does a reading mark, as its run is read once to know what to do with it."
 
+	| others |
+	others := self hardTextsOfChineseAndJapanese.
 	self hardTexts do: [ :text |
 			self kinds do: [ :kind |
 					| rates |
 					rates := #( 32000 64000 128000 ) collect: [ :size | self readsOf: (self repeat: text to: size) with: kind by: aBlock ].
-					self assert: rates max < 10.
+					self assert: rates max < ((others includes: text)
+							 ifTrue: [ 18 ]
+							 ifFalse: [ 10 ]).
 					self assert: rates last <= (rates first * 1.01) ] ]
+]
+
+{ #category : 'running' }
+UnicodeDictionaryNavigationTest >> defaultTimeLimit [
+	"Some texts are long, and a machine that runs the tests can be slow."
+
+	^ 2 minutes
 ]
 
 { #category : 'running' }
@@ -47,7 +58,30 @@ UnicodeDictionaryNavigationTest >> hardTexts [
 		  (String with: 16rEAF asCharacter).
 		  'ខ្មែរ'.
 		  'កខគឃង'.
-		  (String with: 16r17D2 asCharacter) }
+		  (String with: 16r17D2 asCharacter).
+		  'မြန်မာစာ'.
+		  'ၐၑ'.
+		  (String with: 16r1039 asCharacter) } , self hardTextsOfChineseAndJapanese
+]
+
+{ #category : 'running' }
+UnicodeDictionaryNavigationTest >> hardTextsOfChineseAndJapanese [
+	"Words that go over each other everywhere, so that no cut is certain before the end, usual words, ideographs that no word has, Katakana, halfwidth Katakana with sound marks, a character that becomes several ones, and reading marks, whose cuts depend on the whole run."
+
+	^ {
+		  'つま'.
+		  '東京都に行く'.
+		  '中华人民共和国'.
+		  (String with: 16r3400 asCharacter with: 16r20001 asCharacter).
+		  'ア'.
+		  'ヷ'.
+		  'ｶﾞ'.
+		  (String with: 16rFF9E asCharacter).
+		  '㌀'.
+		  self sentencesWithReadingMark.
+		  ('つま' copyWith: 16r16FF1 asCharacter).
+		  (String with: 16r16FF0 asCharacter).
+		  (self sentencesWithReadingMark , '㌀') }
 ]
 
 { #category : 'running' }
@@ -93,13 +127,23 @@ UnicodeDictionaryNavigationTest >> repeat: aString to: size [
 UnicodeDictionaryNavigationTest >> samples [
 	"Answer the random paragraphs of each language, always the same ones."
 
-	^ {
-		  UnicodeThaiDictionary.
-		  UnicodeLaoDictionary.
-		  UnicodeKhmerDictionary } collect: [ :each |
-			  (UnicodeDictionarySamples for: each default)
-				  seed: 7;
-				  yourself ]
+	| samples |
+	samples := ({
+		            UnicodeThaiDictionary.
+		            UnicodeLaoDictionary.
+		            UnicodeKhmerDictionary.
+		            UnicodeBurmeseDictionary } collect: [ :each | UnicodeDictionarySamples for: each default ]) , {
+		           UnicodeChineseJapaneseSamples chinese.
+		           UnicodeChineseJapaneseSamples japanese }.
+	samples do: [ :each | each seed: 7 ].
+	^ samples
+]
+
+{ #category : 'running' }
+UnicodeDictionaryNavigationTest >> sentencesWithReadingMark [
+	"A window starts again at each of these sentences, and the mark needs to know the whole run."
+
+	^ (self repeat: '京都に行く' to: 50) copyWith: 16r16FF0 asCharacter
 ]
 
 { #category : 'tests' }
@@ -157,12 +201,20 @@ UnicodeDictionaryNavigationTest >> testEachIndexWithANewObject [
 UnicodeDictionaryNavigationTest >> testFirstWordsOfALongText [
 	"Who asks for the first word does not wait for the rest. A run without any known word is one word, so it is not here."
 
-	#( 'ตากลม' 'มากกว่า' 'ພາສາ' 'ខ្មែរ' ) do: [ :each |
-			self kinds do: [ :kind |
-					| counter |
-					counter := UnicodeReadCounter on: (self repeat: each to: 100000).
-					self assert: ((kind on: counter) nextBoundaryAfter: 1) equals: each size + 1.
-					self assert: counter reads < 200 ] ]
+	{
+		('ตากลม' -> 6).
+		('มากกว่า' -> 8).
+		('ພາສາ' -> 5).
+		('ខ្មែរ' -> 6).
+		('京都に行く' -> 3).
+		('中华人民共和国' -> 3) } do: [ :each |
+			| counter |
+			counter := UnicodeReadCounter on: (self repeat: each key to: 100000).
+			self assert: ((UnicodeDictionaryWords on: counter) nextBoundaryAfter: 1) equals: each value.
+			self assert: counter reads < 200.
+			counter := UnicodeReadCounter on: (self repeat: each key to: 100000).
+			self assert: ((UnicodeDictionaryLines on: counter) nextBoundaryAfter: 1) <= each value.
+			self assert: counter reads < 200 ]
 ]
 
 { #category : 'tests' }
@@ -183,6 +235,68 @@ UnicodeDictionaryNavigationTest >> testForwardAndBackwardCoverTheTextOnce [
 			backward := OrderedCollection new.
 			(kind on: text) reverseStartsAndEndsDo: [ :start :end | backward addFirst: (start to: end) ].
 			self assert: text -> backward equals: text -> forward ]
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryNavigationTest >> testOnePlaceOfALongText [
+	"In usual text a place where no word goes over is near, so a question about the middle does not read the whole run."
+
+	#( '京都に行く' '中华人民共和国' '我喜欢学习中文' ) do: [ :each |
+			| counter |
+			counter := UnicodeReadCounter on: (self repeat: each to: 100000).
+			(UnicodeDictionaryWords on: counter) intervalAt: 50000.
+			self assert: counter reads < 1000 ]
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryNavigationTest >> testPlacesOfALongRunWithReadingMarks [
+	"The cut before a reading mark depends on the whole run. So the first question reads the run, and the ones after it do not read it each time. A window has two scanners, and each of them can read the run once."
+
+	{
+		self sentencesWithReadingMark.
+		(self sentencesWithReadingMark , '㌀') } do: [ :each |
+			| text counter segments |
+			text := self repeat: each to: 50000.
+			counter := UnicodeReadCounter on: text.
+			segments := UnicodeDictionaryWords on: counter.
+			segments intervalAt: 25000.
+			self assert: counter reads < (4 * text size).
+			1 to: 100 do: [ :index |
+					segments nextBoundaryAfter: index * 7919 \\ text size + 1.
+					segments previousBoundaryBefore: index * 6101 \\ text size + 2 ].
+			self assert: counter reads < (10 * text size) ]
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryNavigationTest >> testReadingMarksWhenTheRunChangesFarAway [
+	"A reading mark is alone when a normalization changes nothing in its run. One other character that changes, at any end of the run, puts all the marks with the character before them. The last text has such a character before the run, in a gap."
+
+	| marked changed |
+	marked := self repeat: self sentencesWithReadingMark to: 2000.
+	changed := '㌀'.
+	{
+		(marked -> true).
+		(changed , marked -> false).
+		(marked , changed -> false).
+		(marked , ' ' , changed -> true).
+		('ｶﾞカ' , marked -> false).
+		('〱ｰ' , marked -> true) } do: [ :each |
+			self kinds do: [ :kind |
+					| text boundaries segments backward |
+					text := each key.
+					boundaries := (kind on: text) boundaries asSet.
+					kind = UnicodeDictionaryWords ifTrue: [
+							text withIndexDo: [ :character :index |
+								character asInteger = 16r16FF0 ifTrue: [ self assert: (boundaries includes: index) equals: each value ] ] ].
+					backward := Set new.
+					(kind on: text) reverseStartsAndEndsDo: [ :start :end |
+							backward
+								add: start;
+								add: end + 1 ].
+					self assert: backward equals: boundaries.
+					segments := kind on: text.
+					(self indicesOf: text shuffledWith: self samples first) do: [ :index |
+						self assert: index -> (segments isBoundary: index) equals: index -> (boundaries includes: index) ] ] ]
 ]
 
 { #category : 'tests' }

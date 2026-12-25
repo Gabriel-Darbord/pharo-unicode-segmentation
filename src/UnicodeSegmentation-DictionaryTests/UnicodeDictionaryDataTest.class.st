@@ -16,7 +16,8 @@ UnicodeDictionaryDataTest >> countsOfWords [
 	^ {
 		  (UnicodeThaiDictionary -> 26383).
 		  (UnicodeLaoDictionary -> 30550).
-		  (UnicodeKhmerDictionary -> 81028) }
+		  (UnicodeKhmerDictionary -> 81028).
+		  (UnicodeBurmeseDictionary -> 41120) }
 ]
 
 { #category : 'running' }
@@ -109,11 +110,27 @@ UnicodeDictionaryDataTest >> testLanguagesAreSeparate [
 	self
 		assertCollection: (self packagesOf: 'default') asSet
 		hasSameElements: #( 'UnicodeSegmentation' 'UnicodeSegmentation-Extensions' ).
-	#( 'Thai' 'Lao' 'Khmer' ) do: [ :language |
+	self
+		assertCollection: (self packagesOf: 'Dictionaries') asSet
+		hasSameElements:
+			#( 'UnicodeSegmentation' 'UnicodeSegmentation-Dictionaries' 'UnicodeSegmentation-Thai' 'UnicodeSegmentation-Lao'
+			   'UnicodeSegmentation-Khmer' ).
+	#( 'Thai' 'Lao' 'Khmer' 'Burmese' 'ChineseJapanese' ) do: [ :language |
 			self assertCollection: (self packagesOf: language) asSet hasSameElements: {
 					'UnicodeSegmentation'.
 					'UnicodeSegmentation-Dictionaries'.
 					('UnicodeSegmentation-' , language) } ]
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryDataTest >> testOtherStringsAreNotFound [
+
+	self forEachDictionaryDo: [ :class :words |
+			| set |
+			set := words asSet.
+			((UnicodeDictionarySamples for: class default) stringsThatAreNoWords: 100000) do: [ :each |
+					self deny: (set includes: each).
+					self deny: ((class default words sizesIn: each from: 1 to: each size) includes: each size) ] ]
 ]
 
 { #category : 'tests' }

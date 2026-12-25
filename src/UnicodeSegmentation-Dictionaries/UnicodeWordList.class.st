@@ -37,11 +37,11 @@ Class {
 
 { #category : 'accessing' }
 UnicodeWordList class >> codeOf: aCharacter firstCodePoint: anInteger [
-	"Answer the number of the character in the block, 254 and 255 for the two joiners that some words have, or 256 for a character that no word has."
+	"Answer the number of the character after the first one, up to 253, then 254 and 255 for the two joiners that some words have, or 256 for a character that no word has."
 
 	| codePoint |
 	codePoint := aCharacter asInteger.
-	(codePoint between: anInteger and: anInteger + 127) ifTrue: [ ^ codePoint - anInteger ].
+	(codePoint between: anInteger and: anInteger + 253) ifTrue: [ ^ codePoint - anInteger ].
 	codePoint = 16r200C ifTrue: [ ^ 254 ].
 	codePoint = 16r200D ifTrue: [ ^ 255 ].
 	^ 256
@@ -165,6 +165,13 @@ UnicodeWordList >> size [
 	"Answer the number of my words."
 
 	^ size
+]
+
+{ #category : 'accessing' }
+UnicodeWordList >> sizeOfTables [
+	"Answer how many bytes I take in the image."
+
+	^ entries sizeInMemory
 ]
 
 { #category : 'searching' }

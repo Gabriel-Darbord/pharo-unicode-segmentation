@@ -29,9 +29,9 @@ UnicodeSegmentationDataTest >> check: aName path: path pattern: aString [
 
 { #category : 'tests' }
 UnicodeSegmentationDataTest >> testAutomataGiveEveryCodePointItsClass [
-	"The tables in two steps are those of the properties, for each run of each property."
+	"The tables in two steps are those of the properties, for each run of each property. An automaton of another class takes something from elsewhere, and has its own test."
 
-	UnicodeBreakContext allSubclassesDo: [ :contextClass |
+	UnicodeBreakContext allSubclasses select: [ :each | each automaton isMemberOf: UnicodeBreakAutomaton ] thenDo: [ :contextClass |
 			| properties exceptions |
 			properties := UnicodeSegmentationData propertiesNamed: contextClass propertyNames.
 			exceptions := contextClass classesOfSingleCharacters.

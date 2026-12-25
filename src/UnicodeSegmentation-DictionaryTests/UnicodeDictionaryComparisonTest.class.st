@@ -39,7 +39,7 @@ UnicodeDictionaryComparisonTest >> questions [
 
 { #category : 'tests' }
 UnicodeDictionaryComparisonTest >> testBurmeseDictionary [
-	"ICU has a dictionary for Burmese. Here a Burmese run is one part."
+	"This comparison leaves the dictionary of Burmese out. Without it, a Burmese run is one part."
 
 	| comparison |
 	comparison := self
@@ -52,7 +52,7 @@ UnicodeDictionaryComparisonTest >> testBurmeseDictionary [
 
 { #category : 'tests' }
 UnicodeDictionaryComparisonTest >> testChineseAndJapaneseDictionary [
-	"ICU has a dictionary for ideographs and kana, and cuts Katakana with it too. UAX #29 puts a boundary at each side of an ideograph (WB999), and none between two Katakana (WB13)."
+	"This comparison leaves the dictionary of Chinese and Japanese out. ICU cuts Katakana with it too. UAX #29 puts a boundary at each side of an ideograph (WB999), and none between two Katakana (WB13)."
 
 	| comparison |
 	comparison := self compare: #( 16r65E5 16r672C 16r8A9E ) answers: #( '4' '2 3 4' '2 3 4' '2 3 4' ).

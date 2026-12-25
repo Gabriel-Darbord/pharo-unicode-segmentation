@@ -12,5 +12,9 @@
 - Words and line breaks of Thai, Lao and Khmer, with the dictionaries of ICU
   79.1. They are in optional groups: `Thai`, `Lao`, `Khmer`, and `Dictionaries`
   for the three. The default words and lines do not change.
+- Words and line breaks of Burmese, and words of Chinese and Japanese, with the
+  dictionaries of ICU 79.1. They are in the optional groups `Burmese` and
+  `ChineseJapanese`. For Chinese and Japanese, each word has a cost, and the text
+  is cut where the sum of the costs is the lowest, as ICU does.
 - A generator that makes the tables from the files of the Unicode Character
   Database.

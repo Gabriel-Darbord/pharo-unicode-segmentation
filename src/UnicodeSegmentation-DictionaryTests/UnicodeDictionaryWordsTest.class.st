@@ -23,6 +23,35 @@ UnicodeDictionaryWordsTest >> string: codePoints [
 ]
 
 { #category : 'tests' }
+UnicodeDictionaryWordsTest >> testBurmese [
+	"The signs of the script that are not letters are not of the run: the full stop, and the digits, which the rules join."
+
+	self
+		assertParts: #( 'မြန်မာ' 'စာ' );
+		assertParts: #( 'မြန်မာ' 'စာ' '။' 'မြန်မာ' );
+		assertParts: #( 'မြန်မာ' 'စာ၁၂မြန်မာ' 'စာ' );
+		assertParts: #( 'ဃ' 'ဆြ' );
+		assert: (UnicodeDictionaryWords on: 'မြန်မာစာ ok') words equals: #( 'မြန်မာ' 'စာ' 'ok' )
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryWordsTest >> testBurmeseCharactersOfOtherBlocks [
+	"The extended blocks of the script are in the same run, and begin no word."
+
+	| shan dictionary |
+	dictionary := UnicodeBurmeseDictionary default.
+	#( 16r1000 16r103F 16r1050 16r109F 16rA9E0 16rA9FE 16rAA60 16rAA7F ) do: [ :each | self assert: (dictionary includes: each) ].
+	#( 16r0FFF 16r1040 16r104F 16r1090 16r10A0 16rA9DF 16rA9F0 16rA9FF 16rAA5F 16rAA80 ) do: [ :each |
+		self deny: (dictionary includes: each) ].
+	shan := self string: #( 16rAA60 16rA9E0 16r1075 ).
+	self assertParts: { shan }.
+	self assertParts: {
+			shan.
+			'မြန်မာ'.
+			'စာ' }
+]
+
+{ #category : 'tests' }
 UnicodeDictionaryWordsTest >> testCombinationsOfShortWords [
 	"The first word has shorter words at its start, and each of them has other words after it."
 
