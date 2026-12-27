@@ -5,7 +5,7 @@ I load the packages of UnicodeSegmentation. None of them needs another project.
 - `Extensions`: Core, and some methods on `String` that open it;
 - `Normalization`: the four normalization forms of Unicode, alone, without Core;
 - `Thai`, `Lao`, `Khmer`, `Burmese`: Core, the segmentation with dictionaries, and the dictionary of the language;
-- `ChineseJapanese`: the same for Chinese and Japanese, which share one dictionary;
+- `ChineseJapanese`: the same for Chinese and Japanese, which share one dictionary, and Normalization;
 - `Dictionaries`: Thai, Lao and Khmer;
 - `Generator`: Core, and the reader of the files of the Unicode Character Database that writes the tables of Core;
 - `NormalizationGenerator`: Normalization, and the reader of the files that writes its tables;
@@ -41,13 +41,17 @@ BaselineOfUnicodeSegmentation >> baseline: spec [
 				package: 'UnicodeSegmentation-Extensions' with: [ spec requires: #( 'UnicodeSegmentation' ) ];
 				package: 'UnicodeSegmentation-Generator' with: [ spec requires: #( 'UnicodeSegmentation' ) ];
 				package: 'UnicodeSegmentation-Dictionaries' with: [ spec requires: #( 'UnicodeSegmentation' ) ].
-			#( 'UnicodeSegmentation-Thai' 'UnicodeSegmentation-Lao' 'UnicodeSegmentation-Khmer' 'UnicodeSegmentation-Burmese'
-			   'UnicodeSegmentation-ChineseJapanese' ) do: [ :language |
+			#( 'UnicodeSegmentation-Thai' 'UnicodeSegmentation-Lao' 'UnicodeSegmentation-Khmer' 'UnicodeSegmentation-Burmese' ) do: [
+				:language |
 					spec package: language with: [
 							spec
 								requires: #( 'UnicodeSegmentation-Dictionaries' );
 								postLoadDoIt: #resetDictionaries ] ].
 			spec
+				package: 'UnicodeSegmentation-ChineseJapanese' with: [
+						spec
+							requires: #( 'UnicodeSegmentation-Dictionaries' 'UnicodeSegmentation-Normalization' );
+							postLoadDoIt: #resetDictionaries ];
 				package: 'UnicodeSegmentation-DictionaryGenerator' with: [ spec requires: #( 'UnicodeSegmentation-Dictionaries' ) ];
 				package: 'UnicodeSegmentation-ChineseJapaneseGenerator'
 				with: [ spec requires: #( 'UnicodeSegmentation-ChineseJapanese' 'UnicodeSegmentation-DictionaryGenerator'

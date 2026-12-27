@@ -98,6 +98,8 @@ UnicodeChineseJapaneseSamples >> setDictionary: aDictionary [
 				           (16r31F0 to: 16r31FF) }).
 		          (self textFrom:
 			           (16rFF66 to: 16rFF9F) , #( 16rFF9E 16rFF9F 16rFF9E 16rFF9F 16rFF9E 16rFF9F 16rFF9E 16rFF9F 16r30CF 16r30AB 16r304B )).
-		          (aDictionary characters mappings keys sorted collect: [ :each | each asCharacter ]).
+		          ((0 to: 16r10FFFF)
+			           select: [ :each | aDictionary characters hasMapping: each ]
+			           thenCollect: [ :each | each asCharacter ]).
 		          (self textFrom: #( 16rFF9E 16rFF9F 16r16FF0 16r16FF1 16r4E00 16r30CF 16rFF8A 16r306F )) }
 ]

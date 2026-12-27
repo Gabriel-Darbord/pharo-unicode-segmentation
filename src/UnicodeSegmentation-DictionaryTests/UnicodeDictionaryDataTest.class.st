@@ -105,21 +105,26 @@ UnicodeDictionaryDataTest >> testGeneratorWritesTheSameTables [
 
 { #category : 'tests' }
 UnicodeDictionaryDataTest >> testLanguagesAreSeparate [
-	"No package of a language needs the one of another, and the default group has none of them."
+	"No package of a language needs the one of another, and the default group has none of them. Only Chinese and Japanese need the normalization."
 
 	self
 		assertCollection: (self packagesOf: 'default') asSet
 		hasSameElements: #( 'UnicodeSegmentation' 'UnicodeSegmentation-Extensions' ).
+	self assertCollection: (self packagesOf: 'Normalization') asSet hasSameElements: #( 'UnicodeSegmentation-Normalization' ).
 	self
 		assertCollection: (self packagesOf: 'Dictionaries') asSet
 		hasSameElements:
 			#( 'UnicodeSegmentation' 'UnicodeSegmentation-Dictionaries' 'UnicodeSegmentation-Thai' 'UnicodeSegmentation-Lao'
 			   'UnicodeSegmentation-Khmer' ).
-	#( 'Thai' 'Lao' 'Khmer' 'Burmese' 'ChineseJapanese' ) do: [ :language |
+	#( 'Thai' 'Lao' 'Khmer' 'Burmese' ) do: [ :language |
 			self assertCollection: (self packagesOf: language) asSet hasSameElements: {
 					'UnicodeSegmentation'.
 					'UnicodeSegmentation-Dictionaries'.
-					('UnicodeSegmentation-' , language) } ]
+					('UnicodeSegmentation-' , language) } ].
+	self
+		assertCollection: (self packagesOf: 'ChineseJapanese') asSet
+		hasSameElements: #( 'UnicodeSegmentation' 'UnicodeSegmentation-Dictionaries' 'UnicodeSegmentation-Normalization'
+			   'UnicodeSegmentation-ChineseJapanese' )
 ]
 
 { #category : 'tests' }
