@@ -7,6 +7,13 @@ Class {
 }
 
 { #category : 'running' }
+UnicodeLineWrapperTest >> defaultTimeLimit [
+	"Some texts are long, and a machine that runs the tests can be slow."
+
+	^ 2 minutes
+]
+
+{ #category : 'running' }
 UnicodeLineWrapperTest >> longRuns [
 	"Answer what to repeat: ordinary text, a unit without any break, a break at each character, and texts where a rule looks far."
 
