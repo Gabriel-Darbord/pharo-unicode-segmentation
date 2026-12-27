@@ -11,9 +11,11 @@ cd "$(dirname "$0")/.."
 
 for file in \
 	ReadMe.txt \
+	CompositionExclusions.txt \
 	DerivedCoreProperties.txt \
 	EastAsianWidth.txt \
 	LineBreak.txt \
+	NormalizationTest.txt \
 	Scripts.txt \
 	UnicodeData.txt \
 	auxiliary/GraphemeBreakProperty.txt \

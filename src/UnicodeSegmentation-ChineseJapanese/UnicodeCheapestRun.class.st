@@ -88,7 +88,9 @@ UnicodeCheapestRun >> addCharactersFrom: first [
 
 	((self isNormalizedFrom: first to: last) and: [ self wasNormalized ])
 		ifTrue: [ first to: last do: [ :index | self addCharacter: (string at: index) asInteger at: index ] ]
-		ifFalse: [ (characters normalize: string from: first to: last) do: [ :each | self addCharacter: each at: first ] ]
+		ifFalse: [
+				(UnicodeNormalizationForm nfkc normalize: (string copyFrom: first to: last)) do: [ :each |
+					self addCharacter: each asInteger at: first ] ]
 ]
 
 { #category : 'reading' }

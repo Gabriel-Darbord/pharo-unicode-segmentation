@@ -20,5 +20,9 @@
   rules that ICU 79.1 has for a locale: `UnicodeLines on:locale:style:`. All the
   questions about lines, the wrap and the dictionaries follow them. Without a locale,
   the lines do not change.
+- The normalization forms NFC, NFD, NFKC and NFKD at Unicode 18.0.0, with the quick
+  check and the index in the original string of each character:
+  `UnicodeNormalizationForm`. They are in the optional group `Normalization`, which
+  needs nothing else. The dictionary of Chinese and Japanese uses it.
 - A generator that makes the tables from the files of the Unicode Character
   Database.

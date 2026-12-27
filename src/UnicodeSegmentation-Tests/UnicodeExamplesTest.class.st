@@ -76,8 +76,12 @@ UnicodeExamplesTest >> runExamplesInFile: aFileReference [
 UnicodeExamplesTest >> testClassComments [
 
 	| packages count |
-	packages := UnicodeSegmentation package definedClasses , UnicodeSegmentationDataGenerator package definedClasses
-	            , self class package definedClasses.
+	packages := {
+		            UnicodeSegmentation.
+		            UnicodeSegmentationDataGenerator.
+		            UnicodeNormalizationForm.
+		            UnicodeNormalizationDataGenerator.
+		            self class } flatCollect: [ :class | class package definedClasses asArray ].
 	count := packages inject: 0 into: [ :sum :class | sum + (self runExamplesIn: class comment from: class name) ].
 	self assert: count > 20
 ]

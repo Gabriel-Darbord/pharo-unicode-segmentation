@@ -13,6 +13,8 @@ UnicodeSegmentationBenchmark new report
 
 `lineRulesReport` answers the same times for each set of line rules.
 
+`normalizationReport` answers the times to normalize the texts.
+
 `wrappingReport` counts the characters that a wrap reads, and those that it gives to its block, when the text doubles. These numbers are the same on every computer.
 
 This answers the memory that the tables take, in bytes:
@@ -98,6 +100,36 @@ UnicodeSegmentationBenchmark >> millisecondsOf: aBlock [
 	"Answer the best of some runs, as the others also measure the garbage collector."
 
 	^ ((1 to: 7) collect: [ :run | aBlock timeToRun asMilliSeconds ]) min
+]
+
+{ #category : 'reporting' }
+UnicodeSegmentationBenchmark >> normalizationReport [
+	"Answer a table with the times to normalize each text: when it is in the form already, from NFC to NFD, and back. The texts in Bengali and Tamil have a vowel sign that can join another one, so the quick check does not know them."
+
+	| nfc nfd others |
+	nfc := UnicodeNormalizationForm nfc.
+	nfd := UnicodeNormalizationForm nfd.
+	others := {
+		          ('Bengali' -> #( 16r9AC 16r9BE 16r982 16r9B2 16r9BE 32 16r9AD 16r9BE 16r9B7 16r9BE 32 )).
+		          ('Tamil' -> #( 16rBA4 16rBAE 16rBBF 16rBB4 16rBCD 32 16rBAA 16rBBE 16rB9F 16rBAE 16rBCD 32 )).
+		          ('Korean' -> #( 16rD55C 16rAE00 32 )) } collect: [ :each |
+		          each key -> (self repeat: (each value collect: [ :codePoint | codePoint asCharacter ] as: String)) ].
+	^ String streamContents: [ :stream |
+			  stream
+				  nextPutAll: '| Text | NFC again | NFC to NFD | NFD to NFC |';
+				  cr;
+				  nextPutAll: '|---|--:|--:|--:|';
+				  cr.
+			  self texts , others do: [ :text |
+					  | composed decomposed |
+					  composed := nfc normalize: text value.
+					  decomposed := nfd normalize: composed.
+					  stream nextPutAll: ('| {1} | {2} | {3} | {4} |' format: {
+								   text key.
+								   (self millisecondsOf: [ nfc normalize: composed ]).
+								   (self millisecondsOf: [ nfd normalize: composed ]).
+								   (self millisecondsOf: [ nfc normalize: decomposed ]) }).
+					  stream cr ] ]
 ]
 
 { #category : 'private' }

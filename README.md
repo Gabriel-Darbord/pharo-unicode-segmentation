@@ -39,6 +39,16 @@ Burmese, Chinese and Japanese text, which has no space between them:
 (UnicodeDictionaryWords on: '京都に行く') words. "#('京都' 'に' '行く')"
 ```
 
+Another optional group puts a text in one of the four normalization forms, so that two
+ways to write the same letters are equal:
+
+```smalltalk
+| decomposed |
+decomposed := String with: $e with: 16r301 asCharacter.
+decomposed = 'é'. "false"
+(UnicodeNormalizationForm nfc normalize: decomposed) = 'é'. "true"
+```
+
 For the lines of Chinese and Japanese, you can ask for the strict, normal or loose
 rules, as in CSS:
 
@@ -66,6 +76,9 @@ The dictionaries are not in the default group. Name the languages that you need:
 Lao and Khmer. The dictionary of Chinese and Japanese is the largest one: it
 adds 3 MB to an image, and 3 MB more when it is used.
 
+The group `Normalization` is not in the default group either. It needs no other
+package of this project, so another project can load it alone.
+
 ## What it does not cover
 
 - Without the optional dictionaries, Thai, Lao, Khmer and Burmese text is not
@@ -78,7 +91,8 @@ adds 3 MB to an image, and 3 MB more when it is used.
   example, `Mr. Smith` has a sentence end after `Mr.`
 - The size of a string and the meaning of its indices do not change: a grapheme
   is a part of a string, not a new kind of character.
-- It does not normalize, change case or sort text, and does not measure it.
+- It does not change case or sort text, and does not measure it. It normalizes a text
+  only when you ask for it: the segments are always parts of your string.
 - It does not draw. It says where lines end, for a width that your block measures. A
   user interface, such as [Bloc](https://github.com/pharo-graphics/Bloc), draws them.
 
@@ -90,6 +104,8 @@ adds 3 MB to an image, and 3 MB more when it is used.
   Chinese and Japanese, and the comparison with ICU
 - [Line rules for Chinese and Japanese](docs/line-rules.md): strict, normal and loose,
   the rules of each locale, and a recipe for a user interface
+- [Normalization](docs/normalization.md): the forms NFC, NFD, NFKC and NFKD, and the
+  place in the original text of each character
 - [Rules and limits](docs/rules.md): what each kind follows, and what it leaves
   out
 - [Unicode data](docs/unicode-data.md): the files, the tables, and how to move

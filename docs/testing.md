@@ -32,6 +32,19 @@ is cut short fails.
 | `SentenceBreakTest.txt` | 512 |
 | `LineBreakTest.txt` | 19346 |
 
+## Normalization
+
+`UnicodeNormalizationFileTest` reads `NormalizationTest.txt`, the official file for the
+[normalization forms](normalization.md). It has 20171 cases, and the test asserts this
+number. Each case has a string and its four forms. The test normalizes all five in the
+four forms, and also checks the quick answers.
+
+The head of the file has a rule for the characters that the file does not name: no form
+changes them. The test checks it for every other code point, up to U+10FFFF.
+
+`UnicodeNormalizationTest` has short strings, the origins of the characters, and a text
+of only marks, which must not be slow.
+
 ## Random strings
 
 `UnicodeRandomStringsTest` makes strings from characters of every class, and
