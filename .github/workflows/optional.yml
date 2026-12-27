@@ -68,6 +68,6 @@ jobs:
         with:
           path: scripts/compare/corpora/files
           key: corpora-${{ hashFiles('scripts/compare/corpora/fetch.sh', 'scripts/compare/corpora/wikipedia.txt', 'scripts/compare/corpora/SHA256SUMS') }}
-      - name: Compare the dictionaries with ICU4J on real text
+      - name: Compare the dictionaries and the line rules with ICU4J on real text
         run: scripts/compare/corpora/with-pharo.sh "$SMALLTALK_CI_VM" "$SMALLTALK_CI_IMAGE"
         timeout-minutes: 15

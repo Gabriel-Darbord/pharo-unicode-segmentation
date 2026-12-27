@@ -8,6 +8,7 @@
 | Words | UAX #29, default word boundaries | `UnicodeWordContext` |
 | Sentences | UAX #29, default sentence boundaries | `UnicodeSentenceContext` |
 | Lines | UAX #14, without tailoring | `UnicodeLineContext` |
+| Lines of a locale and a style, when you ask for them | UAX #14 with the changes of ICU 79.1 | `UnicodeTailoredLineContext` and its subclasses |
 
 `UnicodeSegmentationData unicodeVersion` answers the version of Unicode. The
 rules and the data are always of the same version.
@@ -47,11 +48,13 @@ characters. The default words put a boundary on each side of an ideograph and of
 a Hiragana, so a word there is not a real word.
 
 **Languages.** The rules look at the characters only. They do not know the
-abbreviations of a language, or the strict and loose line breaks of Japanese.
-UAX #14 and UAX #29 allow a program to change the rules for such needs; this
-package does not.
+abbreviations of a language. UAX #14 and UAX #29 allow a program to change the rules
+for such needs. This package does it for one need only: the [strict, normal and loose
+lines](line-rules.md) of Chinese and Japanese. You must ask for them. The locale of the
+image is never read.
 
-**Styles of CSS.** There is no `word-break` or `line-break` setting.
+**Styles of CSS.** The styles strict, normal and loose are those of `line-break`. Its
+other values have no style here, and there is no `word-break` setting.
 
 **Hyphenation.** A line can break after a SOFT HYPHEN that is in the text, but
 no hyphen is shown and no word is cut at its syllables.

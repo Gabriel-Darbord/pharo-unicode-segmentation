@@ -8,7 +8,8 @@ have under `https://www.unicode.org/Public/<version>/ucd/`. The test files are
 there too. All are under the Unicode License V3, in `data/LICENSE.txt`.
 
 `data/icu-79.1/` is for [the dictionaries](dictionaries.md), and holds files of
-ICU with their own notices. `data/icu4j-79.1/` holds answers of ICU4J that the
+ICU with their own notices. Its directories `rules/` and `locales/` are for the [line
+rules](line-rules.md#where-the-rules-come-from) of a locale. `data/icu4j-79.1/` holds answers of ICU4J that the
 tests read. The dictionary of Chinese and Japanese also needs `Scripts.txt` and
 `UnicodeData.txt`, for the scripts and for the normalization form NFKC.
 
@@ -50,7 +51,9 @@ makes its own table from them. The unpacked properties are not kept.
 1. Download the files: `scripts/fetch-unicode-data.sh <version>`.
 2. Run the generator on the new directory. It writes the version too. Then run
    the generator of the dictionary of Chinese and Japanese, as
-   [the page about dictionaries](dictionaries.md#tables) shows.
+   [the page about dictionaries](dictionaries.md#tables) shows, and
+   `UnicodeLineRulesGenerator`, as [the page about line
+   rules](line-rules.md#where-the-rules-come-from) shows.
 3. Read the section "Modifications" of UAX #29 and UAX #14, and change the
    rules in the subclasses of `UnicodeBreakContext`.
 4. Change the numbers of test cases in `UnicodeOfficialFilesTest`, and run the

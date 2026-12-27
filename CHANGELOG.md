@@ -16,5 +16,9 @@
   dictionaries of ICU 79.1. They are in the optional groups `Burmese` and
   `ChineseJapanese`. For Chinese and Japanese, each word has a cost, and the text
   is cut where the sum of the costs is the lowest, as ICU does.
+- Line breaks of Chinese and Japanese in the styles strict, normal and loose, with the
+  rules that ICU 79.1 has for a locale: `UnicodeLines on:locale:style:`. All the
+  questions about lines, the wrap and the dictionaries follow them. Without a locale,
+  the lines do not change.
 - A generator that makes the tables from the files of the Unicode Character
   Database.
