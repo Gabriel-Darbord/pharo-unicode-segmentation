@@ -104,19 +104,23 @@ UnicodeSegmentationBenchmark >> millisecondsOf: aBlock [
 
 { #category : 'reporting' }
 UnicodeSegmentationBenchmark >> normalizationReport [
-	"Answer a table with the times to normalize each text: when it is in the form already, from NFC to NFD, and back."
+	"Answer a table with the times to normalize each text: when it is in the form already, from NFC to NFD, and back. The texts in Bengali and Tamil have a vowel sign that can join another one, so the quick check does not know them."
 
-	| nfc nfd korean |
+	| nfc nfd others |
 	nfc := UnicodeNormalizationForm nfc.
 	nfd := UnicodeNormalizationForm nfd.
-	korean := #( 16rD55C 16rAE00 32 ) collect: [ :each | each asCharacter ] as: String.
+	others := {
+		          ('Bengali' -> #( 16r9AC 16r9BE 16r982 16r9B2 16r9BE 32 16r9AD 16r9BE 16r9B7 16r9BE 32 )).
+		          ('Tamil' -> #( 16rBA4 16rBAE 16rBBF 16rBB4 16rBCD 32 16rBAA 16rBBE 16rB9F 16rBAE 16rBCD 32 )).
+		          ('Korean' -> #( 16rD55C 16rAE00 32 )) } collect: [ :each |
+		          each key -> (self repeat: (each value collect: [ :codePoint | codePoint asCharacter ] as: String)) ].
 	^ String streamContents: [ :stream |
 			  stream
 				  nextPutAll: '| Text | NFC again | NFC to NFD | NFD to NFC |';
 				  cr;
 				  nextPutAll: '|---|--:|--:|--:|';
 				  cr.
-			  self texts , { ('Korean' -> (self repeat: korean)) } do: [ :text |
+			  self texts , others do: [ :text |
 					  | composed decomposed |
 					  composed := nfc normalize: text value.
 					  decomposed := nfd normalize: composed.

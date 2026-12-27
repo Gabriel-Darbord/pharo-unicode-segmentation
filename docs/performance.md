@@ -139,18 +139,23 @@ text in NFD, which has more characters when letters have accents.
 | Text | NFC again | NFC to NFD | NFD to NFC |
 |---|--:|--:|--:|
 | ASCII | 0 | 0 | 0 |
-| Accented Latin | 0 | 91 | 84 |
+| Accented Latin | 0 | 83 | 54 |
 | CJK | 8 | 8 | 8 |
 | Emoji | 8 | 8 | 8 |
-| Devanagari | 9 | 9 | 9 |
-| Combining marks | 62 | 8 | 62 |
+| Devanagari | 8 | 9 | 9 |
+| Combining marks | 42 | 8 | 42 |
 | Regional indicators | 8 | 8 | 8 |
-| Korean | 6 | 135 | 149 |
+| Bengali | 73 | 7 | 73 |
+| Tamil | 53 | 8 | 53 |
+| Korean | 6 | 155 | 163 |
 
 Pharo keeps the first two texts in one byte for each character. No character below
-U+0100 changes in NFC, so such a string needs no reading. A mark can join the character
-before it, so a text of marks must be normalized to know that it is in NFC. The time
-grows with the number of the marks, and not with its square.
+U+0100 changes in NFC, so such a string needs no reading.
+
+The texts in Bengali and Tamil, and the one of marks, have characters that can join the
+one before them. So they must be normalized to know that they are in NFC. The same is
+true of Burmese, and of Hindi with a nukta, which the text in Devanagari does not have.
+The time grows with the number of the marks, and not with its square.
 
 ```smalltalk
 UnicodeSegmentationBenchmark new normalizationReport

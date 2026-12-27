@@ -32,25 +32,31 @@ UnicodeNormalizationTest >> testAMarkCanStandInTheWay [
 
 { #category : 'tests' }
 UnicodeNormalizationTest >> testANormalizedStringIsNotCopied [
-	"This is the case of most texts, so it must cost little. The strings are an empty one, English, French, Vietnamese, Japanese and Korean."
+	"This is the case of most texts. The strings are an empty one, English, French, Vietnamese, Japanese and Korean, then Bengali and a q with an accent. The last two have a character that can join another one, so the quick check does not know them."
 
-	| ascii french vietnamese japanese korean |
+	| ascii french vietnamese japanese korean bengali accented |
 	ascii := 'hello'.
 	french := self string: #( 16rE9 16r74 16rE9 ).
 	vietnamese := self string: #( 16r56 16r69 16r1EC7 16r74 ).
 	japanese := self string: #( 16r65E5 16r672C 16r8A9E ).
 	korean := self string: #( 16rD55C 16rAD6D 16rC5B4 ).
+	bengali := self string: #( 16r9AC 16r9BE 16r982 16r9B2 16r9BE ).
+	accented := self string: #( 16r71 16r301 ).
 	{
 		''.
 		ascii.
 		french.
 		vietnamese.
 		japanese.
-		korean } do: [ :string | self assert: (UnicodeNormalizationForm nfc normalize: string) identicalTo: string ].
+		korean.
+		bengali.
+		accented } do: [ :string | self assert: (UnicodeNormalizationForm nfc normalize: string) identicalTo: string ].
 	{
 		''.
 		ascii.
-		japanese } do: [ :string | self assert: (UnicodeNormalizationForm nfd normalize: string) identicalTo: string ]
+		japanese.
+		bengali.
+		accented } do: [ :string | self assert: (UnicodeNormalizationForm nfd normalize: string) identicalTo: string ]
 ]
 
 { #category : 'tests' }
@@ -153,6 +159,17 @@ UnicodeNormalizationTest >> testQuickCheck [
 	self assert: (UnicodeNormalizationForm nfc quickCheck: (self string: #( 16r71 16r301 ))) isNil.
 	self assert: (UnicodeNormalizationForm nfc isNormalized: (self string: #( 16r71 16r301 ))).
 	self deny: (UnicodeNormalizationForm nfc isNormalized: (self string: #( 16r65 16r301 )))
+]
+
+{ #category : 'tests' }
+UnicodeNormalizationTest >> testQuickCheckReadsAfterACharacterThatCanJoin [
+	"The accent on the q can join, so the answer is not true. But what comes later can still make it false: the sign of the angstrom, which NFC never has, or a mark of a lower class."
+
+	| nfc |
+	nfc := UnicodeNormalizationForm nfc.
+	self assert: (nfc quickCheck: (self string: #( 16r71 16r301 16r212B ))) equals: false.
+	self assert: (nfc quickCheck: (self string: #( 16r71 16r301 16r316 ))) equals: false.
+	self assert: (nfc quickCheck: (self string: #( 16r71 16r301 16r71 ))) isNil
 ]
 
 { #category : 'tests' }

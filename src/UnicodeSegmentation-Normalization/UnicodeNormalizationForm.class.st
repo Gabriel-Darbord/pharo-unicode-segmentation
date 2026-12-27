@@ -113,9 +113,12 @@ UnicodeNormalizationForm >> isNormalized: aString [
 UnicodeNormalizationForm >> normalize: aString [
 	"Answer aString itself when it is in this form already."
 
-	^ (self quickCheck: aString) == true
+	| normalized |
+	(self quickCheck: aString) == true ifTrue: [ ^ aString ].
+	normalized := (self transform: aString) contents.
+	^ normalized = aString
 		  ifTrue: [ aString ]
-		  ifFalse: [ (self transform: aString) contents ]
+		  ifFalse: [ normalized ]
 ]
 
 { #category : 'normalizing' }
@@ -130,10 +133,11 @@ UnicodeNormalizationForm >> normalize: aString originsIn: aBlock [
 
 { #category : 'testing' }
 UnicodeNormalizationForm >> quickCheck: aString [
-	"UAX #15, section 9. Answer true when aString is in this form, false when it is not, and nil when only the normalization can tell."
+	"UAX #15, section 9. Answer true when aString is in this form, false when it is not, and nil when only the normalization can tell. A character that can join the one before it makes the answer nil, but a later character can still make it false."
 
-	| previous |
+	| answer previous |
 	(aString isByteString and: [ firstChange > 255 or: [ aString isAsciiString ] ]) ifTrue: [ ^ true ].
+	answer := true.
 	previous := 0.
 	1 to: aString size do: [ :index |
 			| codePoint |
@@ -144,11 +148,12 @@ UnicodeNormalizationForm >> quickCheck: aString [
 						| property class |
 						property := tables propertyOf: codePoint.
 						(property anyMask: changes) ifTrue: [
-							^ (property bitAnd: changes) = UnicodeNormalizationTables joiningFlag ifFalse: [ false ] ].
+								(property bitAnd: changes) = UnicodeNormalizationTables joiningFlag ifFalse: [ ^ false ].
+								answer := nil ].
 						class := property bitAnd: 255.
 						(class < previous and: [ class > 0 ]) ifTrue: [ ^ false ].
 						previous := class ] ].
-	^ true
+	^ answer
 ]
 
 { #category : 'initialization' }

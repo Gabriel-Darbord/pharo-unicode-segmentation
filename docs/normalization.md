@@ -59,9 +59,17 @@ text := 'déjà vu'.
 (UnicodeNormalizationForm nfc normalize: text) == text. "true"
 ```
 
-A string in ASCII is known at once. Another one is read once, without making
-anything. This is the quick check of UAX #15. You can ask for it alone. It answers
-nil when only the normalization can tell:
+A string in ASCII is known at once. Another one is read first, without making
+anything. This is the quick check of UAX #15. In most languages it is enough.
+
+It is not enough when a character of the text can join the one before it. The text is
+then normalized to know, and you still get your own string when nothing changes. This is
+common in some languages: for example the vowel sign AA in Bengali and Tamil, the nukta
+in Hindi, and a vowel sign in Burmese. [Speed and size](performance.md#normalization)
+says what it costs.
+
+You can ask for the quick check alone. It answers false when the text is surely not in
+the form, and nil when only the normalization can tell:
 
 ```smalltalk
 | nfc accentOnQ |

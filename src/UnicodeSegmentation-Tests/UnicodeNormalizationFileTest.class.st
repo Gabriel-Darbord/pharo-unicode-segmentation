@@ -119,11 +119,14 @@ UnicodeNormalizationFileTest >> testOtherCharactersDoNotChange [
 
 { #category : 'tests' }
 UnicodeNormalizationFileTest >> testQuickCheckAgreesWithTheForms [
-	"A quick answer is right, and a form never rejects its own strings."
+	"A quick answer is right, and a form never rejects its own strings. A string with a character that the form excludes is always rejected, wherever this character is."
 
 	cases do: [ :case |
 			self forms with: case allButFirst do: [ :form :normalized |
 					self assert: ((form quickCheck: normalized) ifNil: [ true ]).
 					self assert: (form isNormalized: normalized).
-					self assert: (form isNormalized: case first) equals: case first = normalized ] ]
+					self assert: (form normalize: normalized) identicalTo: normalized.
+					self assert: (form isNormalized: case first) equals: case first = normalized.
+					(case first anySatisfy: [ :each | form excludes: each codePoint ]) ifTrue: [
+						self assert: (form quickCheck: case first) equals: false ] ] ]
 ]
