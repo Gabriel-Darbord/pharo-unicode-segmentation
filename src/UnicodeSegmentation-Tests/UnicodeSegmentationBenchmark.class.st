@@ -11,6 +11,10 @@ UnicodeSegmentationBenchmark new report
 - `backward` finds every boundary from the end to the start;
 - `each index` asks for the previous boundary at each index, from the end to the start.
 
+`lineRulesReport` answers the same times for each set of line rules.
+
+`wrappingReport` counts the characters that a wrap reads, and those that it gives to its block, when the text doubles. These numbers are the same on every computer.
+
 This answers the memory that the tables take, in bytes:
 
 ```smalltalk
@@ -66,6 +70,29 @@ UnicodeSegmentationBenchmark >> length: aNumber [
 	length := aNumber
 ]
 
+{ #category : 'reporting' }
+UnicodeSegmentationBenchmark >> lineRulesReport [
+	"Answer a table with the times of each set of line rules on Chinese and Japanese text. The rules of UAX #14 come first."
+
+	| text |
+	text := self repeat: '統一碼文字分割。「やっぱり、コーヒー……」100％！'.
+	^ String streamContents: [ :stream |
+			  stream
+				  nextPutAll: '| Rules | Forward | Backward | Each index |';
+				  cr;
+				  nextPutAll: '|---|--:|--:|--:|';
+				  cr.
+			  #( 'root' #default 'root' #normal 'root' #loose 'ja' #strict 'ja' #normal 'ja' #loose ) pairsDo: [ :locale :style |
+					  | rules |
+					  rules := UnicodeLineRules locale: locale style: style.
+					  rules automaton.
+					  stream
+						  nextPutAll: '| `';
+						  nextPutAll: rules name;
+						  nextPut: $`.
+					  self reportTimesOf: [ UnicodeLines on: text rules: rules ] to: stream ] ]
+]
+
 { #category : 'private' }
 UnicodeSegmentationBenchmark >> millisecondsOf: aBlock [
 	"Answer the best of some runs, as the others also measure the garbage collector."
@@ -100,13 +127,34 @@ UnicodeSegmentationBenchmark >> reportOn: aText with: aSegmentationClass to: aSt
 		nextPutAll: aText key;
 		nextPutAll: ' | ';
 		nextPutAll: aSegmentationClass name.
+	self reportTimesOf: [ aSegmentationClass on: aText value ] to: aStream
+]
+
+{ #category : 'private' }
+UnicodeSegmentationBenchmark >> reportTimesOf: aBlock to: aStream [
+	"aBlock answers new segments, which know nothing yet."
+
 	#( forward: backward: eachIndex: ) do: [ :selector |
 			aStream
 				nextPutAll: ' | ';
-				print: (self millisecondsOf: [ self perform: selector with: (aSegmentationClass on: aText value) ]) ].
+				print: (self millisecondsOf: [ self perform: selector with: aBlock value ]) ].
 	aStream
 		nextPutAll: ' |';
 		cr
+]
+
+{ #category : 'reporting' }
+UnicodeSegmentationBenchmark >> reportWrapOf: aString size: aSize width: aWidth to: aStream [
+
+	| work |
+	work := self workToWrap: aString size: aSize width: aWidth.
+	aStream nextPutAll: ('| {1} | {2} | {3} | {4} | {5} |' format: {
+				 aString.
+				 aWidth.
+				 aSize.
+				 (work first / aSize printShowingDecimalPlaces: 2).
+				 (work second / aSize printShowingDecimalPlaces: 2) }).
+	aStream cr
 ]
 
 { #category : 'reporting' }
@@ -117,7 +165,7 @@ UnicodeSegmentationBenchmark >> sizes [
 				  nextPutAll: 'Packed data: ';
 				  print: UnicodeSegmentationData packed sizeInMemory;
 				  cr.
-			  UnicodeBreakContext subclasses do: [ :each |
+			  UnicodeBreakContext allSubclasses reject: [ :each | each isAbstract ] thenDo: [ :each |
 					  stream
 						  nextPutAll: each name;
 						  nextPutAll: ': ';
@@ -138,4 +186,41 @@ UnicodeSegmentationBenchmark >> texts [
 		  ('Devanagari' -> 'क्षत्रिय हिन्दी में लिखा हुआ है। ').
 		  ('Combining marks' -> (String with: 16r301 asCharacter)).
 		  ('Regional indicators' -> (String with: 16r1F1EB asCharacter)) } collect: [ :each | each key -> (self repeat: each value) ]
+]
+
+{ #category : 'measuring' }
+UnicodeSegmentationBenchmark >> workToWrap: aString size: aSize width: aWidth [
+	"Repeat the string up to this size, and wrap the text in the style that has the most breaks. Answer how many characters the wrapper reads, and how many it gives to the block. The width is a number of characters."
+
+	| counter measured |
+	counter := UnicodeReadCounter on: ((self class new
+			             length: aSize;
+			             yourself) repeat: aString).
+	measured := 0.
+	(UnicodeLines on: counter locale: 'ja' style: #loose) wrapIntervalsTo: aWidth measuredBy: [ :part |
+			measured := measured + part size.
+			part size ].
+	^ {
+		  counter reads.
+		  measured }
+]
+
+{ #category : 'reporting' }
+UnicodeSegmentationBenchmark >> wrappingReport [
+	"Answer a table with the characters that a wrap reads and gives to its block, for each character of a text that doubles. The style loose has the most breaks."
+
+	^ String streamContents: [ :stream |
+			  stream
+				  nextPutAll: '| Text | Width | Characters | Read | Measured |';
+				  cr;
+				  nextPutAll: '|---|--:|--:|--:|--:|';
+				  cr.
+			  { 'やっぱり、コーヒー。'. 'a'. '…' } do: [ :each |
+					  #( 0 40 1000000 ) do: [ :width |
+							  #( 12500 25000 50000 100000 ) do: [ :size |
+									  self
+										  reportWrapOf: each
+										  size: size
+										  width: width
+										  to: stream ] ] ] ]
 ]

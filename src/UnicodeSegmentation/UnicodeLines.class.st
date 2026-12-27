@@ -16,11 +16,21 @@ lines mandatoryBreaks. ""#(9 14)""
 lines allowedBreaks. ""#(5)""
 ```
 
-I have no dictionary and no rule for one language. Thai, Lao, Khmer and other scripts of the class SA need a dictionary to break between words. As UAX #14 asks without one, I treat their characters as letters, so a line breaks there only at spaces and at characters such as ZERO WIDTH SPACE. For Thai, Lao, Khmer and Burmese, `UnicodeDictionaryLines` also breaks between words. It is in the optional package `UnicodeSegmentation-Dictionaries`.
+In Chinese and Japanese, there are strict, normal and loose rules. `on:locale:style:` takes them for one locale, and `UnicodeLineRules` says which ones there are:
+
+```smalltalk
+(UnicodeLines on: 'やっぱり' locale: 'ja' style: #strict) asArray. ""#('やっ' 'ぱ' 'り')""
+(UnicodeLines on: 'やっぱり' locale: 'ja' style: #normal) asArray. ""#('や' 'っ' 'ぱ' 'り')""
+```
+
+I have no dictionary. Thai, Lao, Khmer and other scripts of the class SA need a dictionary to break between words. As UAX #14 asks without one, I treat their characters as letters, so a line breaks there only at spaces and at characters such as ZERO WIDTH SPACE. For Thai, Lao, Khmer and Burmese, `UnicodeDictionaryLines` also breaks between words. It is in the optional package `UnicodeSegmentation-Dictionaries`.
 "
 Class {
 	#name : 'UnicodeLines',
 	#superclass : 'UnicodeSegmentation',
+	#instVars : [
+		'rules'
+	],
 	#category : 'UnicodeSegmentation-Segments',
 	#package : 'UnicodeSegmentation',
 	#tag : 'Segments'
@@ -32,10 +42,30 @@ UnicodeLines class >> contextClass [
 	^ UnicodeLineContext
 ]
 
+{ #category : 'instance creation' }
+UnicodeLines class >> on: aString locale: aLanguageTag style: aSymbol [
+	"aSymbol is #strict, #normal, #loose, or #default for what ICU takes in this locale. The locale is a language tag, such as ja or zh-Hant."
+
+	^ self on: aString rules: (UnicodeLineRules locale: aLanguageTag style: aSymbol)
+]
+
+{ #category : 'instance creation' }
+UnicodeLines class >> on: aString rules: someRules [
+	"someRules is an instance of UnicodeLineRules, which many strings can share."
+
+	^ (self on: aString) setRules: someRules
+]
+
 { #category : 'breaks' }
 UnicodeLines >> allowedBreaks [
 
 	^ Array streamContents: [ :stream | self breaksDo: [ :index :isMandatory | isMandatory ifFalse: [ stream nextPut: index ] ] ]
+]
+
+{ #category : 'private' }
+UnicodeLines >> automaton [
+
+	^ rules ifNil: [ super automaton ] ifNotNil: [ rules automaton ]
 ]
 
 { #category : 'breaks' }
@@ -85,6 +115,19 @@ UnicodeLines >> mustBreakAt: aBreak [
 	"LB3 at the end of the text, LB4 and LB5 after a line end."
 
 	^ aBreak > string size or: [ (self classAt: aBreak - 1) isAnyOf: #( BK CR LF NL ) ]
+]
+
+{ #category : 'accessing' }
+UnicodeLines >> rules [
+	"Answer the UnicodeLineRules that I follow."
+
+	^ rules ifNil: [ UnicodeLineRules default ]
+]
+
+{ #category : 'initialization' }
+UnicodeLines >> setRules: someRules [
+
+	rules := someRules
 ]
 
 { #category : 'wrapping' }

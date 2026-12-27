@@ -6,6 +6,30 @@ Class {
 	#tag : 'Tests'
 }
 
+{ #category : 'running' }
+UnicodeLineWrapperTest >> longRuns [
+	"Answer what to repeat: ordinary text, a unit without any break, a break at each character, and texts where a rule looks far."
+
+	^ #( 'やっぱり、コーヒー。' 'a' '…' '（' ' ' '( ' 'ab cd ' ) , {
+		  (String with: 16r1F600 asCharacter).
+		  (String with: 16r1F468 asCharacter with: 16r200D asCharacter).
+		  (String with: 16r1F1EF asCharacter with: 16r1F1F5 asCharacter).
+		  (String with: 16r1F1EF asCharacter with: 16r2060 asCharacter).
+		  (String with: 16r301 asCharacter).
+		  String lf }
+]
+
+{ #category : 'tests' }
+UnicodeLineWrapperTest >> testEmergencySplit [
+	"The style strict has no break in this text, so it is cut between graphemes when it is too wide. The style loose does the same with its breaks."
+
+	| lines |
+	self assert: (self wrap: '…………。' to: 4 style: #strict) equals: #( '……' '……' '。' ).
+	self assert: (self wrap: '…………。' to: 4 style: #loose) equals: #( '……' '…' '…。' ).
+	lines := UnicodeLines on: '…………。' locale: 'ja' style: #strict.
+	self assertEmpty: lines allowedBreaks
+]
+
 { #category : 'tests' }
 UnicodeLineWrapperTest >> testEmptyString [
 
@@ -81,6 +105,18 @@ UnicodeLineWrapperTest >> testNoBreakInsideOfAGrapheme [
 ]
 
 { #category : 'tests' }
+UnicodeLineWrapperTest >> testOneParagraphAtSeveralWidths [
+
+	| text |
+	text := 'やっぱり……100％だ！'.
+	self assert: (self wrap: text to: 100 style: #strict) equals: { text }.
+	self assert: (self wrap: text to: 10 style: #strict) equals: #( 'やっぱ' 'り……' '100％だ！' ).
+	self assert: (self wrap: text to: 10 style: #normal) equals: #( 'やっぱ' 'り……' '100％だ！' ).
+	self assert: (self wrap: text to: 10 style: #loose) equals: #( 'やっぱり…' '…100％だ' '！' ).
+	self assert: (self wrap: text to: 2 style: #loose) equals: #( 'や' 'っ' 'ぱ' 'り' '…' '…' '10' '0' '％' 'だ' '！' )
+]
+
+{ #category : 'tests' }
 UnicodeLineWrapperTest >> testRestOfATooWideWordSharesItsLine [
 
 	self assert: (self wrap: 'abcdefgh ij kl' to: 5) equals: #( 'abcde' 'fgh' 'ij kl' ).
@@ -137,9 +173,53 @@ UnicodeLineWrapperTest >> testWords [
 	self assert: (self wrap: 'The quick brown fox' to: 1000) equals: #( 'The quick brown fox' )
 ]
 
+{ #category : 'tests' }
+UnicodeLineWrapperTest >> testWorkGrowsWithTheLength [
+	"When the text doubles, up to 100,000 characters, the work for each character stays the same, for a line without a width, a short one and one that has all."
+
+	| benchmark |
+	benchmark := UnicodeSegmentationBenchmark new.
+	self longRuns do: [ :run |
+			#( 0 40 1000000 ) do: [ :width |
+					| before |
+					before := nil.
+					#( 12500 25000 50000 100000 ) do: [ :size |
+							| now |
+							now := benchmark workToWrap: run size: size width: width.
+							self assert: now first <= (7 * size).
+							self assert: now second <= (10 * size).
+							before ifNotNil: [ now with: before do: [ :more :less | self assert: more <= (less * 21 / 10 + 1000) ] ].
+							before := now ] ] ]
+]
+
+{ #category : 'tests' }
+UnicodeLineWrapperTest >> testZeroWidthAndLineEndsAndEmoji [
+	"One grapheme for each line. A family of emoji is one, and so is a Kana with a mark."
+
+	| family voiced |
+	family := String with: 16r1F468 asCharacter with: 16r200D asCharacter with: 16r1F467 asCharacter.
+	voiced := 'か' , (String with: 16r3099 asCharacter).
+	#( strict normal loose ) do: [ :style |
+			self assert: (self wrap: family , voiced , 'っ' , String crlf , String lf , 'あ' to: 0 style: style) equals: {
+					family.
+					voiced.
+					'っ'.
+					''.
+					'あ' } ]
+]
+
 { #category : 'running' }
 UnicodeLineWrapperTest >> wrap: aString to: aNumber [
 	"A width of one for each grapheme."
 
 	^ (UnicodeLines on: aString) wrapTo: aNumber measuredBy: [ :text | (UnicodeGraphemes on: text) size ]
+]
+
+{ #category : 'running' }
+UnicodeLineWrapperTest >> wrap: aString to: aNumber style: aSymbol [
+	"A wide character is as wide as two others."
+
+	| comparison |
+	comparison := UnicodeLineWrapComparison new.
+	^ (UnicodeLines on: aString locale: 'ja' style: aSymbol) wrapTo: aNumber measuredBy: [ :part | comparison widthOf: part ]
 ]

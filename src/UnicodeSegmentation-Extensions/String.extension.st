@@ -15,6 +15,13 @@ String >> unicodeLines [
 ]
 
 { #category : '*UnicodeSegmentation-Extensions' }
+String >> unicodeLinesForLocale: aLanguageTag style: aSymbol [
+	"Answer my parts between the places where a line can end in this locale, such as ja or zh-Hant. The style is #strict, #normal, #loose or #default."
+
+	^ UnicodeLines on: self locale: aLanguageTag style: aSymbol
+]
+
+{ #category : '*UnicodeSegmentation-Extensions' }
 String >> unicodeSentences [
 	"Answer my sentences."
 

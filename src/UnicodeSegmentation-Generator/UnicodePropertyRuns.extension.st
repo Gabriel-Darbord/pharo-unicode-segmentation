@@ -1,6 +1,13 @@
 Extension { #name : 'UnicodePropertyRuns' }
 
 { #category : '*UnicodeSegmentation-Generator' }
+UnicodePropertyRuns >> runsDo: aBlock [
+	"Evaluate aBlock with the last code point and the value of each run, in ascending order."
+
+	lastCodePoints with: valueIndices do: [ :last :index | aBlock value: last value: (valueNames at: index) ]
+]
+
+{ #category : '*UnicodeSegmentation-Generator' }
 UnicodePropertyRuns >> writeInteger: anInteger on: aStream [
 
 	| rest |

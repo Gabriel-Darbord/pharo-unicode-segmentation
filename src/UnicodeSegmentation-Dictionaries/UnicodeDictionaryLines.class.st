@@ -37,6 +37,13 @@ UnicodeDictionaryLines class >> on: aString dictionaries: aCollection [
 	^ (super on: aString) setDictionaries: (UnicodeDictionarySet withAll: aCollection)
 ]
 
+{ #category : 'instance creation' }
+UnicodeDictionaryLines class >> on: aString dictionaries: aCollection rules: someRules [
+	"aCollection has instances of UnicodeDictionary, and someRules is an instance of UnicodeLineRules."
+
+	^ (self on: aString dictionaries: aCollection) setRules: someRules
+]
+
 { #category : 'private' }
 UnicodeDictionaryLines >> newScanner [
 
