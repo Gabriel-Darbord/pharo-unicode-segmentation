@@ -236,7 +236,7 @@ a cost from 1 to 255, and a word that is met often has a low one.
 `UnicodeCheapestRun` finds the way through the run where the sum of the costs is
 the lowest, as `CjkBreakEngine` of ICU 79.1 does:
 
-- **Normalization.** The text is looked up in the form NFKC. So a halfwidth
+- **Normalization.** The text is looked up in the form [NFKC](normalization.md). So a halfwidth
   Katakana, or a compatibility ideograph, is found as the usual character. The
   indices and the segments are those of your string, and no cut is inside of one of
   its characters.

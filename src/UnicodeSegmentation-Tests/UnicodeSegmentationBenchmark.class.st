@@ -13,6 +13,8 @@ UnicodeSegmentationBenchmark new report
 
 `lineRulesReport` answers the same times for each set of line rules.
 
+`normalizationReport` answers the times to normalize the texts.
+
 `wrappingReport` counts the characters that a wrap reads, and those that it gives to its block, when the text doubles. These numbers are the same on every computer.
 
 This answers the memory that the tables take, in bytes:
@@ -98,6 +100,32 @@ UnicodeSegmentationBenchmark >> millisecondsOf: aBlock [
 	"Answer the best of some runs, as the others also measure the garbage collector."
 
 	^ ((1 to: 7) collect: [ :run | aBlock timeToRun asMilliSeconds ]) min
+]
+
+{ #category : 'reporting' }
+UnicodeSegmentationBenchmark >> normalizationReport [
+	"Answer a table with the times to normalize each text: when it is in the form already, from NFC to NFD, and back."
+
+	| nfc nfd korean |
+	nfc := UnicodeNormalizationForm nfc.
+	nfd := UnicodeNormalizationForm nfd.
+	korean := #( 16rD55C 16rAE00 32 ) collect: [ :each | each asCharacter ] as: String.
+	^ String streamContents: [ :stream |
+			  stream
+				  nextPutAll: '| Text | NFC again | NFC to NFD | NFD to NFC |';
+				  cr;
+				  nextPutAll: '|---|--:|--:|--:|';
+				  cr.
+			  self texts , { ('Korean' -> (self repeat: korean)) } do: [ :text |
+					  | composed decomposed |
+					  composed := nfc normalize: text value.
+					  decomposed := nfd normalize: composed.
+					  stream nextPutAll: ('| {1} | {2} | {3} | {4} |' format: {
+								   text key.
+								   (self millisecondsOf: [ nfc normalize: composed ]).
+								   (self millisecondsOf: [ nfd normalize: composed ]).
+								   (self millisecondsOf: [ nfc normalize: decomposed ]) }).
+					  stream cr ] ]
 ]
 
 { #category : 'private' }

@@ -129,6 +129,33 @@ whole run.
 UnicodeDictionaryBenchmark new growth
 ```
 
+### Normalization
+
+These are the times to put a text of 1,000,000 characters in a [normalization
+form](normalization.md), in milliseconds, on the computer of the first table. "NFC again"
+is for a text that is in NFC already, as most texts are. "NFD to NFC" starts from the
+text in NFD, which has more characters when letters have accents.
+
+| Text | NFC again | NFC to NFD | NFD to NFC |
+|---|--:|--:|--:|
+| ASCII | 0 | 0 | 0 |
+| Accented Latin | 0 | 91 | 84 |
+| CJK | 8 | 8 | 8 |
+| Emoji | 8 | 8 | 8 |
+| Devanagari | 9 | 9 | 9 |
+| Combining marks | 62 | 8 | 62 |
+| Regional indicators | 8 | 8 | 8 |
+| Korean | 6 | 135 | 149 |
+
+Pharo keeps the first two texts in one byte for each character. No character below
+U+0100 changes in NFC, so such a string needs no reading. A mark can join the character
+before it, so a text of marks must be normalized to know that it is in NFC. The time
+grows with the number of the marks, and not with its square.
+
+```smalltalk
+UnicodeSegmentationBenchmark new normalizationReport
+```
+
 ### Line rules
 
 These are the times of the six sets of [line rules](line-rules.md), for 1,000,000
@@ -254,9 +281,17 @@ that has only the default group:
 This is more than the packed strings, because the version control of Pharo keeps
 a copy of the source of the methods it loads.
 
+These numbers are from before `ChineseJapanese` needed the package for normalization,
+which is small beside its dictionary.
+
 A Pharo 14 image has 67 MB. The dictionary of Chinese and Japanese adds less than
 a tenth of it, so it is in the code as the others are, and no file has to be read
 when a program runs.
+
+### Normalization
+
+The package has a packed string of 17496 bytes. The tables take 246848 bytes, and are
+made in 12 milliseconds when a text first needs them. The four forms share them.
 
 ### The form of the table with costs
 
