@@ -37,6 +37,9 @@ import java.util.TreeSet;
  *   java -cp icu4j-79.1.jar Compare.java --dictionaries data/icu-79.1
  *   java -cp icu4j-79.1.jar Compare.java &lt; strings.txt &gt; answers.txt
  *   java -cp icu4j-79.1.jar Compare.java --as-found &lt; strings.txt &gt; answers.txt
+ *   java -cp icu4j-79.1.jar Compare.java --line-locales data/icu-79.1 &gt; locales.txt
+ *   java -cp icu4j-79.1.jar Compare.java --lines ja@lb=strict ja@lb=loose &lt; strings.txt &gt; answers.txt
+ *   java -cp icu4j-79.1.jar Compare.java --wrap &lt; paragraphs.txt &gt; answers.txt
  * </pre>
  *
  * A line of strings.txt has a letter and the code points of a string in
@@ -53,6 +56,11 @@ import java.util.TreeSet;
  * characters without a dictionary before all others. So its answer about a text
  * depends on the texts before it. orderEngines makes every engine first, and
  * puts that one last, where ICU4C has it. --as-found leaves them alone.
+ *
+ * --line-locales checks that the jar has the line rules of the files, and says which
+ * of them each locale has. --lines answers a line for each string and each locale,
+ * and marks a mandatory break with !. Its strings have no letter in front of them.
+ * --wrap cuts paragraphs into lines: see wrap.
  *
  * At the end, the standard error says which engine has cut how many runs.
  */
@@ -80,6 +88,9 @@ public class Compare {
             answer();
             reportEngines();
         } else if (arguments.length == 1 && arguments[0].equals("--as-found")) answer();
+        else if (arguments.length == 2 && arguments[0].equals("--line-locales")) lineLocales(Path.of(arguments[1]));
+        else if (arguments.length > 1 && arguments[0].equals("--lines")) answerLines(List.of(arguments).subList(1, arguments.length));
+        else if (arguments.length == 1 && arguments[0].equals("--wrap")) answerWraps();
         else throw new IllegalArgumentException("See the comment of this class.");
     }
 
@@ -178,6 +189,174 @@ public class Compare {
     static String replace(String rules, String old, String replacement) {
         require(rules.contains(old), "a rule of ICU4J 79.1: " + old);
         return rules.replace(old, replacement);
+    }
+
+    // The line rules of a locale
+
+    static final String[] RULES = {"line", "line_cj", "line_normal", "line_normal_cj", "line_loose", "line_loose_cj"};
+    static final String[] STYLES = {"default", "strict", "normal", "loose"};
+    static final String[] TAGS = {
+        "ja", "zh", "zh-Hans", "zh-Hant", "root", "en", "ko", "ja-JP", "ja-Latn", "zh-CN", "zh-TW", "zh-HK", "zh-Hans-CN",
+        "zh-Hant-TW", "zh-Latn", "ko-KR", "fr", "th", "und", "und-JP", "yue", "yue-Hant", "cmn", "jpn", "zho", "kor",
+        "ja-u-lb-strict", "ja-JP-u-ca-japanese-lb-loose", "ja-u-lb-other", "ja-x-u-lb-strict"
+    };
+
+    static BreakIterator lineIterator(ULocale locale, String style) {
+        return lineIterator(style.equals("default") ? locale : locale.setKeywordValue("lb", style));
+    }
+
+    /** ICU keeps the text of its rules without the comments and the white space. */
+    static Map<String, String> namesOfRules(Path directory) throws IOException {
+        Map<String, String> names = new HashMap<>();
+        for (String name : RULES) {
+            StringBuilder rules = new StringBuilder();
+            for (String line : Files.readAllLines(directory.resolve("rules").resolve(name + ".txt")))
+                rules.append(line.replace("\uFEFF", "").replaceAll("#.*", "").replaceAll("\\s", ""));
+            names.put(rules.toString(), name);
+        }
+        return names;
+    }
+
+    static String nameOfRules(Map<String, String> names, BreakIterator lines) {
+        String name = names.get(lines.toString());
+        require(name != null, "one of the files of rules in the jar");
+        return name;
+    }
+
+    /**
+     * Prints a tag, the locale of ICU that has the rules for it, and the name of
+     * the rules for each style: default, strict, normal and loose. A locale of ICU
+     * that is not in the list must have the rules of its language.
+     */
+    static void lineLocales(Path directory) throws IOException {
+        Map<String, String> names = namesOfRules(directory);
+        for (String tag : TAGS) {
+            ULocale locale = tag.equals("root") ? ULocale.ROOT : ULocale.forLanguageTag(tag);
+            StringBuilder line = new StringBuilder(tag);
+            String actual = lineIterator(locale).getLocale(ULocale.ACTUAL_LOCALE).toString();
+            line.append(' ').append(actual.isEmpty() ? "root" : actual);
+            for (String style : STYLES) {
+                // A style in the tag stays when none is asked for.
+                line.append(' ').append(nameOfRules(names, lineIterator(locale, style)));
+            }
+            System.out.print(line.append('\n'));
+        }
+        ULocale[] available = BreakIterator.getAvailableULocales();
+        for (ULocale locale : available) {
+            for (String style : STYLES) {
+                ULocale language = new ULocale(locale.getLanguage());
+                require(nameOfRules(names, lineIterator(locale, style)).equals(nameOfRules(names, lineIterator(language, style))),
+                        "the line rules of the language for " + locale);
+            }
+        }
+        System.err.println("The jar has the " + RULES.length + " files of line rules; "
+                + available.length + " locales have those of their language");
+    }
+
+    static String readText(String[] fields, int first) {
+        StringBuilder text = new StringBuilder();
+        for (int i = first; i < fields.length; i++) text.appendCodePoint(Integer.parseInt(fields[i], 16));
+        return text.toString();
+    }
+
+    /** ICU gives a line break the status 100 or more when it is mandatory. */
+    static String breaks(BreakIterator iterator, String text) {
+        iterator.setText(text);
+        StringBuilder answer = new StringBuilder();
+        int index = 1;
+        int offset = iterator.first();
+        for (int next; (next = iterator.next()) != BreakIterator.DONE; offset = next) {
+            index += text.codePointCount(offset, next);
+            if (answer.length() > 0) answer.append(' ');
+            answer.append(index);
+            if (iterator.getRuleStatus() >= RuleBasedBreakIterator.WORD_NUMBER) answer.append('!');
+        }
+        return answer.toString();
+    }
+
+    static void answerLines(List<String> locales) throws IOException {
+        List<BreakIterator> iterators = new ArrayList<>();
+        for (String locale : locales) iterators.add(lineIterator(new ULocale(locale.equals("root") ? "" : locale)));
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.US_ASCII));
+        try (PrintStream out = new PrintStream(System.out, false, StandardCharsets.US_ASCII)) {
+            for (String line; (line = in.readLine()) != null; ) {
+                String text = readText(line.trim().split(" "), 0);
+                for (BreakIterator iterator : iterators) out.print(breaks(iterator, text) + "\n");
+            }
+        }
+    }
+
+    // The lines of a paragraph
+
+    /** Each line has a locale, a width and the code points of a paragraph. The answer has the index where each line begins. */
+    static void answerWraps() throws IOException {
+        Map<String, BreakIterator> iterators = new HashMap<>();
+        BreakIterator graphemes = BreakIterator.getCharacterInstance(ULocale.ROOT);
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.US_ASCII));
+        try (PrintStream out = new PrintStream(System.out, false, StandardCharsets.US_ASCII)) {
+            for (String line; (line = in.readLine()) != null; ) {
+                String[] fields = line.trim().split(" ");
+                BreakIterator lines = iterators.computeIfAbsent(fields[0], locale -> lineIterator(new ULocale(locale)));
+                String text = readText(fields, 2);
+                out.print(indices(text, wrap(lines, graphemes, text, Integer.parseInt(fields[1]))) + "\n");
+            }
+        }
+    }
+
+    /**
+     * Answers where each line after the first begins, and the end of the text. It
+     * tries every place in turn, and shares nothing with the way of Pharo.
+     *
+     * A line ends at the last break of ICU that fits, or at the first mandatory
+     * one. A break inside a grapheme does not count. When no break fits, the line
+     * is cut after the last grapheme that fits. When none fits, it has one
+     * grapheme, and the spaces and the line end after it. The spaces and the line
+     * end at the end of a line have no width.
+     */
+    static List<Integer> wrap(BreakIterator lines, BreakIterator graphemes, String text, int width) {
+        TreeSet<Integer> clusters = new TreeSet<>();
+        graphemes.setText(text);
+        for (int offset = graphemes.first(); offset != BreakIterator.DONE; offset = graphemes.next()) clusters.add(offset);
+        TreeMap<Integer, Boolean> breaks = new TreeMap<>();
+        lines.setText(text);
+        lines.first();
+        for (int offset; (offset = lines.next()) != BreakIterator.DONE; )
+            if (clusters.contains(offset)) breaks.put(offset, lines.getRuleStatus() >= RuleBasedBreakIterator.WORD_NUMBER);
+        List<Integer> ends = new ArrayList<>();
+        for (int start = 0; start < text.length(); start = ends.get(ends.size() - 1)) {
+            int end = -1;
+            for (Map.Entry<Integer, Boolean> each : breaks.tailMap(start, false).entrySet()) {
+                if (widthOf(text, start, each.getKey()) > width) break;
+                end = each.getKey();
+                if (each.getValue()) break;
+            }
+            if (end < 0) end = split(clusters, text, start, breaks.higherKey(start), width);
+            ends.add(end);
+        }
+        return ends;
+    }
+
+    static int split(TreeSet<Integer> clusters, String text, int start, int limit, int width) {
+        int end = -1;
+        for (int each : clusters.subSet(start, false, limit, true)) {
+            if (widthOf(text, start, each) > width) break;
+            end = each;
+        }
+        if (end > 0) return end;
+        end = clusters.higher(start);
+        while (end < limit && visibleEnd(text, end, clusters.higher(end)) == end) end = clusters.higher(end);
+        return end;
+    }
+
+    static int visibleEnd(String text, int start, int end) {
+        while (end > start && " \u000B\f\r\n\u0085\u2028\u2029".indexOf(text.charAt(end - 1)) >= 0) end--;
+        return end;
+    }
+
+    /** The width that the comparison takes: 0 for a mark, 2 for a wide character, and 1 for the others. */
+    static int widthOf(String text, int start, int end) {
+        return text.substring(start, visibleEnd(text, start, end)).codePoints().map(c ->
+                (c >= 0x300 && c < 0x370) || c == 0x200D || (c >= 0xFE00 && c < 0xFE10) ? 0 : c >= 0x1100 ? 2 : 1).sum();
     }
 
     // The engines
