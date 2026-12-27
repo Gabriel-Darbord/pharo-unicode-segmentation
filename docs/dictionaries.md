@@ -155,9 +155,16 @@ text := '京都に行く。'.
 (UnicodeLines on: text) allowedBreaks. "#(2 3 4 5)"
 ```
 
-For the locales `zh` and `ja`, ICU has line rules of its own, which allow more
-breaks, for example before a small Kana. This project knows no locale, and has
-the rules of UAX #14 without a change.
+For the locales `zh` and `ja`, ICU has line rules of its own, which change some of
+these places, for example before a small Kana. You can ask for them, with the
+dictionaries for the other languages of the text:
+
+```smalltalk
+(UnicodeDictionaryLines on: 'やっぱり' locale: 'ja' style: #normal) allowedBreaks. "#(2 3 4)"
+(UnicodeDictionaryLines on: 'ภาษาไทยง่าย' locale: 'ja' style: #normal) allowedBreaks. "#(5 8)"
+```
+
+[Line rules for Chinese and Japanese](line-rules.md) says what each style changes.
 
 ## Searching
 
@@ -372,7 +379,9 @@ program `Compare.java` first checks what it runs:
 - ICU4J 79.1 has the rules of Unicode 18.0.0, and passes the official files for
   words and lines.
 - The locales of these languages have the word rules of the root locale. For lines,
-  only `zh` and `ja` have rules of their own. All the questions use the root locale.
+  only `zh` and `ja` have rules of their own. All the questions here use the root
+  locale. [Another comparison](line-rules.md#the-comparison-with-icu4j) has the rules of
+  `zh` and `ja`.
 - The engines are `ThaiBreakEngine`, `LaoBreakEngine`, `KhmerBreakEngine`,
   `BurmeseBreakEngine` and `CjkBreakEngine`. All of them read a dictionary.
 - ICU can also be built with models (LSTM) for Thai and Burmese, but this version of
@@ -492,9 +501,8 @@ with this project when it runs without these dictionaries and with WB5. And one
 of the two characters next to the boundary is of such a script.
 
 In `rbbitst.txt`, some cases also ask for something that this project does not
-do: the line rules of a locale, such as `ja@lb=strict`, or breaks between phrases, as
-`ja@lw=phrase` does; the word rules of `en_US_POSIX`; and a boundary in an empty
-text. `UnicodeIcuCasesTest` counts the cases for each reason. Every case for words
+do: breaks between phrases, as `ja@lw=phrase` does; the word rules of `en_US_POSIX`;
+and a boundary in an empty text. `UnicodeIcuCasesTest` counts the cases for each reason. Every case for words
 that has a character of a dictionary gives what ICU asks for, and so does every case
 for lines in Thai, Lao, Khmer and Burmese.
 

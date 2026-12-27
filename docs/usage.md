@@ -159,3 +159,23 @@ lines allowedBreaks. "#(5)"
 
 The end of the text is a mandatory break. The start of the text is a boundary,
 but not a break.
+
+An allowed break is only a place where a line can end. The wrap takes the last one
+that fits. Where there is none, it cuts between two graphemes, which is not a break of
+the rules.
+
+### Chinese and Japanese lines
+
+Without anything else, the lines follow UAX #14. You can ask for the rules of a locale,
+in the style `#strict`, `#normal` or `#loose`:
+
+```smalltalk
+| text |
+text := 'やっぱり'.
+text unicodeLines asArray. "#('やっ' 'ぱ' 'り')"
+(text unicodeLinesForLocale: 'ja' style: #normal) asArray. "#('や' 'っ' 'ぱ' 'り')"
+(UnicodeLines on: text locale: 'ja' style: #strict) asArray. "#('やっ' 'ぱ' 'り')"
+```
+
+The result answers all the questions of this page. [Line rules for Chinese and
+Japanese](line-rules.md) has the differences, and a recipe for a user interface.

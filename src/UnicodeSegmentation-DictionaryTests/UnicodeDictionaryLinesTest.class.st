@@ -67,6 +67,26 @@ UnicodeDictionaryLinesTest >> testEmoji [
 ]
 
 { #category : 'tests' }
+UnicodeDictionaryLinesTest >> testEveryQuestionWithLineRules [
+	"One index at a time, in both directions, and at once."
+
+	| lines text |
+	text := '「やっぱり……」ภาษาไทย
+100％'.
+	#( strict normal loose ) do: [ :style |
+			| breaks |
+			lines := UnicodeDictionaryLines on: text locale: 'ja' style: style.
+			breaks := lines boundaries allButFirst.
+			self
+				assertCollection: lines allowedBreaks , lines mandatoryBreaks hasSameElements: breaks;
+				assert: lines mandatoryBreaks size equals: 2;
+				assert: ((2 to: text size + 1) select: [ :index | lines isBreak: index ]) equals: breaks;
+				assert: ((1 to: text size) collect: [ :index | lines nextBoundaryAfter: index ] as: Set) equals: breaks asSet;
+				assert: ((2 to: text size + 1) collect: [ :index | lines previousBoundaryBefore: index ] as: Set)
+				equals: lines boundaries allButLast asSet ]
+]
+
+{ #category : 'tests' }
 UnicodeDictionaryLinesTest >> testHardBreaks [
 	"A line end is a mandatory break, and the break of a dictionary is an allowed one."
 
@@ -83,6 +103,31 @@ UnicodeDictionaryLinesTest >> testHardBreaks [
 	self assert: (lines isAllowedBreak: 5).
 	self assert: (lines isMandatoryBreak: 10).
 	self deny: (lines isBreak: 8)
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryLinesTest >> testLineRules [
+	"The dictionary and the rules of a locale work together, and do not change each other."
+
+	| text |
+	text := 'やっ……ภาษาไทย'.
+	self
+		assert: (UnicodeDictionaryLines on: text locale: 'ja' style: #strict) asArray equals: #( 'やっ……' 'ภาษา' 'ไทย' );
+		assert: (UnicodeDictionaryLines on: text locale: 'ja' style: #normal) asArray equals: #( 'や' 'っ……' 'ภาษา' 'ไทย' );
+		assert: (UnicodeDictionaryLines on: text locale: 'ja' style: #loose) asArray equals: #( 'や' 'っ…' '…' 'ภาษา' 'ไทย' );
+		assert: (UnicodeLines on: text locale: 'ja' style: #loose) asArray equals: #( 'や' 'っ…' '…' 'ภาษาไทย' );
+		assert: (UnicodeDictionaryLines on: text) asArray equals: #( 'やっ……' 'ภาษา' 'ไทย' )
+]
+
+{ #category : 'tests' }
+UnicodeDictionaryLinesTest >> testLineRulesWithChosenDictionaries [
+
+	| lines rules |
+	rules := UnicodeLineRules locale: 'ja' style: #loose.
+	lines := UnicodeDictionaryLines on: 'やっ' , 'ภาษาไทย' , 'ພາສາລາວ' dictionaries: { UnicodeLaoDictionary default } rules: rules.
+	self assert: lines asArray equals: #( 'や' 'っ' 'ภาษาไทยພາສາ' 'ລາວ' ).
+	self assert: lines rules identicalTo: rules.
+	self assert: (lines wrapTo: 6 measuredBy: [ :text | text size ]) equals: #( 'やっ' 'ภาษาไท' 'ยພາສາ' 'ລາວ' )
 ]
 
 { #category : 'tests' }

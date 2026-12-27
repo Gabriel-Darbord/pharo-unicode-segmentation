@@ -41,6 +41,17 @@ UnicodeIcuCase >> kind [
 ]
 
 { #category : 'accessing' }
+UnicodeIcuCase >> lineRules [
+	"A locale such as ja@lb=loose has the style after its name. This project has nothing for the key lw."
+
+	| style |
+	style := (locale includesSubstring: '@lb=')
+		         ifTrue: [ (locale copyAfterLast: $=) asSymbol ]
+		         ifFalse: [ #default ].
+	^ UnicodeLineRules locale: (locale copyUpTo: $@) style: style
+]
+
+{ #category : 'accessing' }
 UnicodeIcuCase >> locale [
 
 	^ locale
@@ -48,13 +59,11 @@ UnicodeIcuCase >> locale [
 
 { #category : 'accessing' }
 UnicodeIcuCase >> segmentation [
-	"Answer the segments of the string with the dictionaries of this project."
+	"Answer the segments of the string with the dictionaries of this project, and with the line rules of the locale."
 
-	| segmentation |
-	segmentation := kind = #word
-		                ifTrue: [ UnicodeDictionaryWords ]
-		                ifFalse: [ UnicodeDictionaryLines ].
-	^ segmentation on: string
+	^ kind = #word
+		  ifTrue: [ UnicodeDictionaryWords on: string ]
+		  ifFalse: [ UnicodeDictionaryLines on: string rules: self lineRules ]
 ]
 
 { #category : 'initialization' }

@@ -39,6 +39,14 @@ Burmese, Chinese and Japanese text, which has no space between them:
 (UnicodeDictionaryWords on: '京都に行く') words. "#('京都' 'に' '行く')"
 ```
 
+For the lines of Chinese and Japanese, you can ask for the strict, normal or loose
+rules, as in CSS:
+
+```smalltalk
+('やっぱり' unicodeLinesForLocale: 'ja' style: #strict) asArray. "#('やっ' 'ぱ' 'り')"
+('やっぱり' unicodeLinesForLocale: 'ja' style: #loose) asArray. "#('や' 'っ' 'ぱ' 'り')"
+```
+
 ## Load
 
 ```smalltalk
@@ -48,7 +56,7 @@ Metacello new
 	load
 ```
 
-This adds four methods to `String`, all with names that begin with `unicode`.
+This adds five methods to `String`, all with names that begin with `unicode`.
 To leave them out, load the group `Core` and write
 `UnicodeGraphemes on: aString` in place of `aString unicodeGraphemes`.
 
@@ -66,11 +74,13 @@ adds 3 MB to an image, and 3 MB more when it is used.
   except Katakana. There is no dictionary for other languages, such as Tai Lü.
 - A dictionary is a list of words. It is not an analysis of the grammar: it does
   not say that a word is a verb, and it does not give its basic form.
-- There are no rules for one language or one place. For example, `Mr. Smith`
-  has a sentence end after `Mr.`
+- Only lines have rules for a language, and only for Chinese, Japanese and Korean. For
+  example, `Mr. Smith` has a sentence end after `Mr.`
 - The size of a string and the meaning of its indices do not change: a grapheme
   is a part of a string, not a new kind of character.
 - It does not normalize, change case or sort text, and does not measure it.
+- It does not draw. It says where lines end, for a width that your block measures. A
+  user interface, such as [Bloc](https://github.com/pharo-graphics/Bloc), draws them.
 
 ## Documentation
 
@@ -78,6 +88,8 @@ adds 3 MB to an image, and 3 MB more when it is used.
   label, wrapping a paragraph
 - [Words from a dictionary](docs/dictionaries.md): Thai, Lao, Khmer, Burmese,
   Chinese and Japanese, and the comparison with ICU
+- [Line rules for Chinese and Japanese](docs/line-rules.md): strict, normal and loose,
+  the rules of each locale, and a recipe for a user interface
 - [Rules and limits](docs/rules.md): what each kind follows, and what it leaves
   out
 - [Unicode data](docs/unicode-data.md): the files, the tables, and how to move

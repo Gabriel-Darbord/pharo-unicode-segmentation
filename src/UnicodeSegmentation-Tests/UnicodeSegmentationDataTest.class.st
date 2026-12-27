@@ -31,18 +31,20 @@ UnicodeSegmentationDataTest >> check: aName path: path pattern: aString [
 UnicodeSegmentationDataTest >> testAutomataGiveEveryCodePointItsClass [
 	"The tables in two steps are those of the properties, for each run of each property. An automaton of another class takes something from elsewhere, and has its own test."
 
-	UnicodeBreakContext allSubclasses select: [ :each | each automaton isMemberOf: UnicodeBreakAutomaton ] thenDo: [ :contextClass |
-			| properties exceptions |
-			properties := UnicodeSegmentationData propertiesNamed: contextClass propertyNames.
-			exceptions := contextClass classesOfSingleCharacters.
-			properties do: [ :property |
-					property lastCodePointsDo: [ :last |
-							(last to: (last + 1 min: 16r10FFFF)) do: [ :codePoint |
-									self assert: codePoint -> (contextClass automaton classAt: codePoint) equals: codePoint
-										->
-										(exceptions
-											 at: codePoint
-											 ifAbsent: [ contextClass classForValues: (properties collect: [ :each | each at: codePoint ]) ]) ] ] ] ]
+	UnicodeBreakContext allSubclasses
+		select: [ :each | each isAbstract not and: [ each automaton isMemberOf: UnicodeBreakAutomaton ] ]
+		thenDo: [ :contextClass |
+				| properties exceptions |
+				properties := UnicodeSegmentationData propertiesNamed: contextClass propertyNames.
+				exceptions := contextClass classesOfSingleCharacters.
+				properties do: [ :property |
+						property lastCodePointsDo: [ :last |
+								(last to: (last + 1 min: 16r10FFFF)) do: [ :codePoint |
+										self assert: codePoint -> (contextClass automaton classAt: codePoint) equals: codePoint
+											->
+											(exceptions
+												 at: codePoint
+												 ifAbsent: [ contextClass classForValues: (properties collect: [ :each | each at: codePoint ]) ]) ] ] ] ]
 ]
 
 { #category : 'tests' }

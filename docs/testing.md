@@ -57,6 +57,19 @@ is wrong after a character outside of the Basic Multilingual Plane.
 comparison with ICU4J itself, on random text and on real text, and how to repeat
 it.
 
+## Line rules
+
+`UnicodeLineRulesTest` checks the rules of each locale and style, and each line of the
+table in [Line rules for Chinese and Japanese](line-rules.md#what-the-styles-change).
+`UnicodeLineRulesGeneratorTest` reads the files of ICU again and compares them with the
+tables in the image. `UnicodeLineRulesComparisonTest` compares the breaks and the wrapped
+lines of fixed texts with the answers of ICU4J.
+
+Here too, some tests plant errors: a wrong class for a small Kana, a mandatory break
+that is missing, and an index that is wrong after an emoji.
+
+The [whole comparison](line-rules.md#the-comparison-with-icu4j) needs Java.
+
 ## Other implementations
 
 The official files do not have every combination. So we also compared the

@@ -8,8 +8,10 @@ Class {
 
 { #category : 'running' }
 UnicodeBreakAutomatonTest >> automata [
+	"Those of every kind of segmentation, and of the line rules for a locale and a style."
 
-	^ UnicodeBreakContext subclasses collect: [ :each | each automaton ]
+	^ (UnicodeBreakContext subclasses collect: [ :each | each automaton ])
+	  , (UnicodeTailoredLineContext allSubclasses collect: [ :each | each automaton ])
 ]
 
 { #category : 'tests' }

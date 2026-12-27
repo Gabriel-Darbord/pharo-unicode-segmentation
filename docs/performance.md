@@ -129,6 +129,28 @@ whole run.
 UnicodeDictionaryBenchmark new growth
 ```
 
+### Line rules
+
+These are the times of the six sets of [line rules](line-rules.md), for 1,000,000
+characters of Chinese and Japanese, in Pharo 14 on the computer with Windows. The
+first row has the rules of UAX #14, which `unicodeLines` uses. The last column is the
+size of the table of each set, in bytes.
+
+| Rules | Forward | Backward | Each index | Table |
+|---|--:|--:|--:|--:|
+| `line` | 22 | 168 | 258 | 63528 |
+| `line_normal` | 24 | 190 | 258 | 63528 |
+| `line_loose` | 24 | 204 | 272 | 64080 |
+| `line_cj` | 22 | 148 | 255 | 63528 |
+| `line_normal_cj` | 24 | 179 | 276 | 64080 |
+| `line_loose_cj` | 25 | 224 | 262 | 68168 |
+
+A set takes no memory for its table before a text needs it.
+
+```smalltalk
+UnicodeSegmentationBenchmark new lineRulesReport
+```
+
 ### Why a question about the previous boundary is fast
 
 The rules read forward. To answer a question about an index, the object starts
@@ -147,6 +169,28 @@ boundaries.
 number of lines and with the logarithm of the breaks in a line. A word that is
 longer than a line is not measured again as a whole for each line it fills.
 
+This table counts the characters that the wrap reads, and those that it gives to the
+block, for each character of the text. The width is a number of characters. The rules
+are those of `ja` in the style loose, which has the most breaks. The numbers are the
+same for texts of 12,500, 25,000, 50,000 and 100,000 characters, so the work does not
+grow with the square of the length.
+
+| Text, again and again | Width | Read | Given to the block |
+|---|--:|--:|--:|
+| やっぱり、コーヒー。 | 0 | 5.40 | 2.40 |
+| やっぱり、コーヒー。 | 40 | 3.85 | 9.40 |
+| やっぱり、コーヒー。 | 1000000 | 2.80 | 2.64 |
+| `a`, one long unit | 0 | 4.00 | 2.00 |
+| `a`, one long unit | 40 | 2.27 | 9.25 |
+| `a`, one long unit | 1000000 | 1.00 | 1.00 |
+| `…` | 0 | 5.00 | 2.00 |
+| `…` | 40 | 3.85 | 8.25 |
+| `…` | 1000000 | 3.00 | 2.31 |
+
+```smalltalk
+UnicodeSegmentationBenchmark new wrappingReport
+```
+
 ## Size
 
 In the image, in bytes:
@@ -158,6 +202,8 @@ In the image, in bytes:
 | Table for words | 50872 |
 | Table for sentences | 47504 |
 | Table for lines | 63528 |
+
+The other [line rules](#line-rules) have a table each, only when they are used.
 
 A table is made when its kind is first used, in a few tens of milliseconds at
 most for all four. `UnicodeBreakContext resetAutomata` frees them. This gives

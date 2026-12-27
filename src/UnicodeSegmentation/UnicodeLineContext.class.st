@@ -35,9 +35,15 @@ Class {
 { #category : 'classes' }
 UnicodeLineContext class >> classForValues: values [
 
-	| resolved category |
+	^ self classNamed: (self resolve: values first category: values second) forValues: values
+]
+
+{ #category : 'classes' }
+UnicodeLineContext class >> classNamed: resolved forValues: values [
+	"Answer the class with this name and the traits that the values of my propertyNames give."
+
+	| category |
 	category := values second.
-	resolved := self resolve: values first category: category.
 	(#( CM ZWJ ) includes: resolved) ifTrue: [ ^ UnicodeBreakClass named: resolved ].
 	^ UnicodeBreakClass named: resolved traits: (Array streamContents: [ :traits |
 				   (#( F W H ) includes: values third) ifTrue: [ traits nextPut: #EastAsian ].
@@ -70,6 +76,13 @@ UnicodeLineContext class >> resolve: lineBreak category: category [
 				  ifTrue: [ #CM ]
 				  ifFalse: [ #AL ] ].
 	^ lineBreak
+]
+
+{ #category : 'accessing' }
+UnicodeLineContext class >> rulesName [
+	"Answer the name of the file of ICU that has these rules."
+
+	^ #line
 ]
 
 { #category : 'rules' }
